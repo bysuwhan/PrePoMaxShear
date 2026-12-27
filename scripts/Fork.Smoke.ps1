@@ -139,6 +139,71 @@ if ($langValues -notcontains [CaeGlobals.UiText]::ChineseSimplified) { throw 'Mi
 Write-Output 'ja and zh-CN localization checks passed'
 
 [CaeGlobals.UiText]::Initialize('한국어', [cultureinfo]::CurrentCulture)
+$selectionController = [Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject([PrePoMax.Controller])
+$selectionController.Selection = [CaeGlobals.Selection]::new()
+$picker = [PrePoMax.FrmSelectItemSet]::new($selectionController)
+try {
+    $ignore = [PrePoMax.FrmMain].GetMethod('IgnoreEmptyRegionPick', [Reflection.BindingFlags]'Static,NonPublic')
+    if (!$ignore.Invoke($null, @($true, $null, $null)) -or
+        $ignore.Invoke($null, @($false, $null, $null)) -or
+        $ignore.Invoke($null, @($true, [double[]]@(0,0,0), $null)) -or
+        $ignore.Invoke($null, @($true, $null, [double[][]]::new(6)))) {
+        throw 'Only empty picks with the region picker open should be ignored'
+    }
+    $list = $picker.Controls['selectionList']
+    $flags = [Reflection.BindingFlags]'Instance,NonPublic'
+    $update = $picker.GetType().GetMethod('ShowSelectionIds', $flags)
+    $toggle = $picker.GetType().GetMethod('btnMoreLess_Click', $flags)
+    $ids = [int[]]@(7, 230007, 120007, 10007)
+    $update.Invoke($picker, @([CaeGlobals.vtkSelectItem]::Geometry, $ids))
+    if ($list.Columns[0].Text -ne '유형' -or $list.Columns[1].Text -ne 'ID') { throw 'Selection headers' }
+    foreach ($i in 0..3) {
+        $row = $list.Items[$i]
+        if ($row.Text -ne @('파트','표면','모서리','꼭짓점')[$i] -or $row.SubItems[1].Text -ne "$($ids[$i])") {
+            throw "Unexpected selection row $i $($row.Text)"
+        }
+    }
+    $buttons = @{btnDeleteRow='삭제'; btnClearSelection='모두 삭제'; btnUndoSelection='되돌리기'}
+    if ($list.MultiSelect -or $picker.Controls['btnDeleteRow'].Enabled) { throw 'Unexpected initial row selection' }
+    [void]$list.Handle
+    $list.Items[1].Selected = $true
+    if (!$picker.Controls['btnDeleteRow'].Enabled) { throw 'Delete should enable for one row' }
+    foreach ($anchor in 'gbGeometry','btnSelectAll','gbGeometry') {
+        foreach ($key in $buttons.Keys) {
+            $button = $picker.Controls[$key]
+            if ($button.Text -ne $buttons[$key] -or $button.Width -lt $button.PreferredSize.Width -or
+                $button.Bottom -ge $picker.Controls['label1'].Top -or $button.Right -ge $list.Left) {
+                throw "Selection button $key $($button.Text) $($button.Bounds) $($button.PreferredSize)"
+            }
+        }
+        if ($list.Left -le $picker.Controls[$anchor].Right -or $list.Right -gt $picker.ClientSize.Width -or
+            $list.Bottom -gt $picker.ClientSize.Height) { throw "Selection layout $anchor $($list.Bounds) $($picker.ClientSize)" }
+        $toggle.Invoke($picker, @($null,$null))
+    }
+    $update.Invoke($picker, @([CaeGlobals.vtkSelectItem]::Node, [int[]]@(7)))
+    if ($picker.Controls['btnDeleteRow'].Enabled) { throw 'Delete should disable on refresh' }
+    if ($list.Items[0].Text -ne '절점') { throw 'Mesh selection' }
+    $update.Invoke($picker, @([CaeGlobals.vtkSelectItem]::None, [int[]]@()))
+    if ($list.VirtualListSize) { throw 'Selection list not cleared' }
+    $selectionController.Selection.SelectItem = [CaeGlobals.vtkSelectItem]::Node
+    $selectionController.Selection.Add([CaeGlobals.SelectionNodeIds]::new('Add', $false, $ids, $true))
+    $selectionController.Selection.Add([CaeGlobals.SelectionNodeIds]::new('Subtract', $false, [int[]]@(7,10007), $true))
+    $argsForUpdate = [object[]]::new(1)
+    $argsForUpdate[0] = [int[]]@(10,11,12,13,14)
+    $picker.GetType().GetMethod('UpdateSelectionList', $flags).Invoke($picker, $argsForUpdate)
+    if ($list.VirtualListSize -ne 2 -or $list.Items[0].Text -ne '모서리' -or $list.Items[1].Text -ne '표면') {
+        throw 'Expected the picked geometry after subtraction'
+    }
+    $remove = $selectionController.GetType().GetMethod('AppendRowRemoval', $flags)
+    $remove.Invoke($selectionController, @([CaeGlobals.vtkSelectItem]::Geometry, 120007))
+    $picker.GetType().GetMethod('UpdateSelectionList', $flags).Invoke($picker, $argsForUpdate)
+    if ($list.VirtualListSize -ne 1 -or $list.Items[0].SubItems[1].Text -ne '230007') { throw 'Single row removal' }
+    $selectionController.Selection.RemoveLast($true)
+    $picker.GetType().GetMethod('UpdateSelectionList', $flags).Invoke($picker, $argsForUpdate)
+    if ($list.VirtualListSize -ne 2) { throw 'Undo row removal' }
+} finally { $picker.Dispose() }
+Write-Output 'Selection list passed'
+
 function Test-StepProperties($view) {
     $grid = [UserControls.TabEnabledPropertyGrid]::new()
     try {

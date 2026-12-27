@@ -1,4 +1,4 @@
-﻿// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
+// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
 //
 // Licensed under the terms defined in the LICENSE file located in the root directory of this source code.
 //
@@ -1064,6 +1064,7 @@ namespace PrePoMax
             _selectionBeforeNewPick = null;
             _selection.Clear();
             //_selection.ClearNodeIds();
+            _form.UpdateSelectionList(Array.Empty<int>());
             Clear3DSelection();
         }
         public void Clear3DSelection()
@@ -37268,23 +37269,28 @@ namespace PrePoMax
             if (HighlightSelectionBothSides) backFaceCulling = false;
             //
             int[] ids = GetSelectionIds(false);
+            _form.UpdateSelectionList(ids);
             //if (ids.Length > 0) Debug.WriteLine("Selection ids: " + ids.Length + ": " + ids[0]);
+            DrawSelectionItems(_selection.SelectItem, ids, backFaceCulling, useSecondaryHighlightColor);
+        }
+        private void DrawSelectionItems(vtkSelectItem item, int[] ids, bool backFaceCulling, bool useSecondaryHighlightColor)
+        {
             if (ids.Length == 0) return;
             //
-            if (_selection.SelectItem == vtkSelectItem.Node)
+            if (item == vtkSelectItem.Node)
                 HighlightItemsByNodeIds(ids, useSecondaryHighlightColor);
-            else if (_selection.SelectItem == vtkSelectItem.Element)
+            else if (item == vtkSelectItem.Element)
                 HighlightItemsByElementIds(ids);
-            else if (_selection.SelectItem == vtkSelectItem.GeometryVertex)
+            else if (item == vtkSelectItem.GeometryVertex)
                 HighlightItemsByGeometryVertexIds(ids, useSecondaryHighlightColor);
-            else if (_selection.SelectItem == vtkSelectItem.GeometryEdge)   // QueryEdge, Intergate Edge
+            else if (item == vtkSelectItem.GeometryEdge)   // QueryEdge, Intergate Edge
                 HighlightItemsByGeometryEdgeIds(ids, useSecondaryHighlightColor);
-            else if (_selection.SelectItem == vtkSelectItem.Surface)
+            else if (item == vtkSelectItem.Surface)
                 HighlightItemsBySurfaceIds(ids, useSecondaryHighlightColor);
-            else if (_selection.SelectItem == vtkSelectItem.Geometry ||
-                     _selection.SelectItem == vtkSelectItem.GeometrySurface)
+            else if (item == vtkSelectItem.Geometry ||
+                     item == vtkSelectItem.GeometrySurface)
                 HighlightItemsByGeometryIds(ids, backFaceCulling, useSecondaryHighlightColor);
-            else if (_selection.SelectItem == vtkSelectItem.Part)
+            else if (item == vtkSelectItem.Part)
             {
                 string[] partNames = DisplayedMesh.GetPartNamesFromPartIds(ids);
                 //

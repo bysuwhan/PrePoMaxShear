@@ -38,9 +38,6 @@ namespace PrePoMax
         private ItemSetData _itemSetData;
         private Controller _controller;
         private SelectionType _prevSelectionType;
-        private Size _expandedSize;
-        private Point _btnUndoPosition;
-        private Point _btnClearPosition;
         private bool _initialSetup;
       
 
@@ -69,12 +66,10 @@ namespace PrePoMax
             _controller = controller;
             _itemSetData = null;
             _prevSelectionType = SelectionType.Geometry;
-            _expandedSize = Size;
-            _btnUndoPosition = btnUndoSelection.Location;
-            _btnClearPosition = btnClearSelection.Location;
             _initialSetup = false;
             //
             SetGeometrySelectMode(_controller.GeometrySelectMode == GeometrySelectModeEnum.SelectId);
+            InitializeSelectionList();
             //
             btnMoreLess_Click(null, null);
         }
@@ -105,6 +100,8 @@ namespace PrePoMax
                 else _controller.SetSelectByToDefault();
                 //
                 Selection.EnableSelectionCache(this.Visible);
+                if (Visible) QueueRestoredSelection();
+                else ShowSelectionIds(vtkSelectItem.None, Array.Empty<int>());
             }
             catch { }
         }
@@ -243,34 +240,9 @@ namespace PrePoMax
             this.panel1.SuspendLayout();
             this.SuspendLayout();
             //
-            Size size;
-            if (!_expanded)
-            {
-                _expanded = true;
-                btnMoreLess.Text = CaeGlobals.UiText.Get("Less");
-                size = _expandedSize;
-                //
-                Point locationAll = btnSelectAll.Location;
-                Point locationInvert = btnInvertSelection.Location;
-                int delta = locationInvert.Y - locationAll.Y;
-                btnUndoSelection.Location = locationInvert;
-                btnUndoSelection.Top += delta;
-                btnClearSelection.Location = locationInvert;
-                btnClearSelection.Top += 2 * delta;
-            }
-            else
-            {
-                _expanded = false;
-                btnMoreLess.Text = CaeGlobals.UiText.Get("More");
-                size = new Size((int)Math.Round(207 * WidthScaleFactor),
-                                (int)Math.Round(325 * CurrentAutoScaleDimensions.Height / 15F));
-                //
-                btnUndoSelection.Location = _btnUndoPosition;
-                btnClearSelection.Location = _btnClearPosition;
-                //
-                Invalidate();
-            }
-            //
+            _expanded = !_expanded;
+            btnMoreLess.Text = UiText.Get(_expanded ? "Less" : "More");
+            Size size = LayoutSelectionList();
             this.MaximumSize = size;
             this.MinimumSize = size;
             this.Size = size;

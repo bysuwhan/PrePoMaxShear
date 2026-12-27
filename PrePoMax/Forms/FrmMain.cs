@@ -1,4 +1,4 @@
-﻿// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
+// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
 //
 // Licensed under the terms defined in the LICENSE file located in the root directory of this source code.
 //
@@ -11860,6 +11860,7 @@ namespace PrePoMax
                                            double[][] planeParameters, bool completelyInside,
                                            vtkSelectOperation selectOperation, string[] pickedPartNames)
         {
+            if (IgnoreEmptyRegionPick(_frmSelectItemSet?.Visible == true, pickedPoint, planeParameters)) return;
             //pickedPoint = null;
             //selectionDirection = null;
             //completelyInside = true;
@@ -11915,6 +11916,7 @@ namespace PrePoMax
             }
             //
             if (ids == null) ids = _controller.GetSelectionIds();
+            UpdateSelectionList(ids);
             //
             if (_frmMeshSetupItem != null && _frmMeshSetupItem.Visible) _frmMeshSetupItem.SelectionChanged(ids);
             if (_frmSplitSolid != null && _frmSplitSolid.Visible) _frmSplitSolid.SelectionChanged(ids);
