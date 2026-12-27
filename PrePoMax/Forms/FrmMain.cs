@@ -492,6 +492,7 @@ namespace PrePoMax
                 _modelTree.QueryEvent += ModelTree_QueryEvent;
                 _modelTree.DuplicateEvent += ModelTree_DuplicateEvent;
                 ConfigureRadiossResults();
+                ConfigureResultViews();
                 tsmiTools.DropDownItems.Insert(1, new ToolStripMenuItem(UiText.Get("Benchmark"), null, (_, _) =>
                 {
                     using var dialog = new FrmBenchmark(_controller);
@@ -3048,6 +3049,7 @@ namespace PrePoMax
                 _controller.Annotations.DrawAnnotations(false, true);
                 //
                 RestorePendingSidePanelsState();
+                if (_controller.CurrentView == ViewGeometryModelResults.Results) BindResultViews();
                 opened = true;
             }
             finally
@@ -10698,7 +10700,11 @@ namespace PrePoMax
                 SetMenuAndToolStripVisibility();
                 RedrawSelectedSymbols();
                 // During regeneration the tree is empty
-                if (_controller.CurrentResult != null) SelectFirstComponentOfFirstFieldOutput();
+                if (_controller.CurrentResult != null)
+                {
+                    if (_activeView?.File == _controller.AllResults.GetCurrentResultName()) BindResultViews();
+                    else SelectFirstComponentOfFirstFieldOutput();
+                }
             }
         }
         public async void OpenAnalysisResults(string jobName, bool asynchronous = true)
@@ -10774,6 +10780,7 @@ namespace PrePoMax
         {
             EnsureDialogsCreated();
             InvokeIfRequired(_frmMonitor.UpdateProgress);
+            if (jobStatus == JobStatus.OK) BeginInvoke(() => RefreshSolvedViews(jobName));
             //
             if (jobStatus == JobStatus.Failed || jobStatus == JobStatus.FailedWithResults ||
                 jobStatus == JobStatus.Killed || jobStatus == JobStatus.TimedOut)
@@ -12662,6 +12669,7 @@ namespace PrePoMax
                 string currentResultName = _controller.AllResults.GetCurrentResultName();
                 if (resultsName != currentResultName)
                 {
+                    CaptureResultView();
                     // Clear
                     ClearActiveTreeSelection();
                     Clear3D();
@@ -12690,6 +12698,7 @@ namespace PrePoMax
                     }
                     //
                     UpdateComplexControlStates();
+                    BindResultViews();
                     // Running this by from a command must change the results name
                     // A removed result leaves no name selected
                     if (tscbResultNames.SelectedItem == null || resultsName != tscbResultNames.SelectedItem.ToString())
@@ -12923,6 +12932,7 @@ namespace PrePoMax
         {
             try
             {
+                FollowResultStep(GetCurrentFieldOutputStepId(), GetCurrentFieldOutputStepIncrementId());
                 FieldData current = _controller.CurrentFieldData;
                 SetFieldData(current.Name, current.Component, GetCurrentFieldOutputStepId(), GetCurrentFieldOutputStepIncrementId());
             }
@@ -13313,6 +13323,7 @@ namespace PrePoMax
             InvokeIfRequired(() =>
             {
                 tscbResultNames.Items.Clear();
+                ClearResultViews();
                 tscbResultNames.Size = new Size(LogicalToDeviceUnits(125), tscbResultNames.Height);
                 tscbStepAndIncrement.Items.Clear();
                 _modelTree.ClearResults();

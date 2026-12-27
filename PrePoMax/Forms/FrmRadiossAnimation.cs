@@ -53,6 +53,7 @@ namespace PrePoMax
                 if (files.Length == 0) throw new CaeException(Get("No OpenRadioss animation frames found.") + Environment.NewLine + folder);
                 int index = selected == null ? files.Length - 1 :
                     Array.FindIndex(files, f => string.Equals(f, selected, StringComparison.OrdinalIgnoreCase));
+                bool fitOnOpen = _controller.CurrentResult == null || selected != null;
                 await OpenAsync(files[0], (_, _) =>
                 {
                     var results = FeResults.ReadRadioss(files, _controller.Model?.UnitSystem);
@@ -69,8 +70,12 @@ namespace PrePoMax
                 }, false, () =>
                 {
                     if (_frmMonitor?.Visible == true) CloseMonitorWindow();
-                    SetStandardView("Isometric", false);
-                    SetZoomToFit(false);
+                    if (selected != null) BindResultViews(index + 1);
+                    if (fitOnOpen)
+                    {
+                        SetStandardView("Isometric", false);
+                        SetZoomToFit(false);
+                    }
                     ArrangeVisibleArrowWidgets();
                 });
             }

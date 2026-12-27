@@ -44,3 +44,12 @@ $frame = (Get-ChildItem ..\SHEAR_SIM\MRS15_pmxor -Recurse -Filter SHEAR_SIMA001 
 pwsh -NoProfile -STA -File scripts/RadiossAnimation.Smoke.ps1 -First $frame -ReactionFile ..\SHEAR_SIM\mrs15_ori\SHEAR_SIMT01
 dotnet run --project scripts/RadiossResults.Smoke -p:Platform=x64 -- $frame "$env:TEMP/or-integrated.png"
 ```
+
+### 스텝별 결과 보기
+
+결과 탭 왼쪽 트리 하단의 목록에서 보기를 선택한다. 항목을 우클릭하면 복제, 이름 변경, 삭제 및 시간 동기화 옵션이 나온다. 스텝마다 최소 한 개의 보기를 유지한다. 같은 스텝에서는 기본적으로 시간을 공유한다. 보기 전환 시 현재 카메라를 유지하며 카메라를 보기에 저장하지 않는다.
+
+- 실제 필드와 메시는 기존 ResultsCollection에서 공유한다. FrmMain.ResultViews.cs가 선택과 전환을 처리하고 Controller.ResultViews.cs가 표시 상태를 보관한다.
+- 프로젝트에 결과를 포함해 저장하면 result-views/v1 청크에 보기 설정도 저장한다. 기존 프로젝트에서는 결과를 표시할 때 기본 보기를 생성한다.
+- 해석이 정상 종료되면 이미 연 작업의 결과를 다시 읽는다. OpenRadioss는 한 번에 활성 동적 스텝 한 개를 내보내므로 작업명과 스텝명으로 기존 결과에 연결한다. 외부 파일을 직접 열면 파일 경로로 구분한다.
+- scripts/RadiossResults.Smoke는 실제 A 파일과 두 스텝의 합성 필드를 사용해 보기 전환, 저장, 재해석 및 작업 상태 알림을 검사한다.

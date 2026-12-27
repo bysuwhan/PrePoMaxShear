@@ -128,6 +128,14 @@ namespace PrePoMax
             //
             _post.ColorSpectrum.MinMaxType = vtkControl.vtkColorSpectrumMinMaxType.Automatic;
         }
+        internal void RestoreViewSpectrum(vtkControl.vtkMaxColorSpectrum spectrum, CaeResults.FieldData field)
+        {
+            ClearColorSpectrums();
+            if (spectrum.MinMaxType == vtkControl.vtkColorSpectrumMinMaxType.Manual)
+                _colorSpectrums[field.Name + "_" + field.Component] = spectrum.DeepClone();
+            _post.ColorSpectrum.DeepCopy(spectrum);
+            _post.ColorSpectrum.MinMaxType = vtkControl.vtkColorSpectrumMinMaxType.Automatic;
+        }
         internal vtkControl.vtkMaxColorSpectrum GetResultSpectrum(CaeResults.FieldData field)
         {
             vtkControl.vtkMaxColorSpectrum spectrum = new vtkControl.vtkMaxColorSpectrum();

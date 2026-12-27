@@ -208,6 +208,9 @@ namespace PrePoMax
                     Color[] previousColorTable = CaeMesh.Globals.ColorTable;
                     bool previousUseCADColors = _settings.Color.UseCADColors;
                     //
+                    if (_currentView == ViewGeometryModelResults.Results && CurrentResult?.Radioss != null &&
+                        _currentFieldData?.Name == RadiossResults.Plastic &&
+                        value.Post.ColorSpectrum.Type != _settings.Post.ColorSpectrum.Type) CustomPlasticSpectrum = true;
                     _settings.Set(value, _currentView, _currentFieldData);
                     // A changed setting applies to the session even when the settings file cannot be written
                     SaveSettingsToFile(ref _settingsSaveFailed, "Warning: The settings could not be saved to the " +
@@ -374,11 +377,13 @@ namespace PrePoMax
                 {
                     _form.SetStateWorking(Globals.ChangingView);  // this prevents vtk rendering
                     //
+                    _form.CaptureResultView();
                     _currentView = value;
                     ClearSelectionHistoryAndCallSelectionChanged(); // the selection nodes are only valid on default mesh
                     _form.SetCurrentView(_currentView);
                     Redraw();
                     //
+                    if (value == ViewGeometryModelResults.Results) _form.BindResultViews();
                     _form.SetStateReady(Globals.ChangingView);
                 }
             }
@@ -1887,9 +1892,10 @@ namespace PrePoMax
         private void LoadResults(FeResults results, string parameters, bool readDatFile)
         {
             // Load results
+            _form.CaptureResultView();
             _form.Clear3D();
             if (_allResults.Count == 0) ClearResults();
-            _allResults.Add(results.FileName, results);
+            _allResults.Add(_form.ResultKey(results), results);
             // Check if the meshes are the same and rename the parts
             if (_model.Mesh != null && _allResults.CurrentResult.Mesh != null &&
                 _model.HashName == _allResults.CurrentResult.HashName)
@@ -2664,6 +2670,7 @@ namespace PrePoMax
                 PmxDocument document = (PmxDocument)new PmxObjectSerializer().DeserializeFromBytes(bytes, 0, bytes.Length);
                 model = document.Model;
                 allResults = document.AllResults;
+                _form.ReadResultViews(container);
                 // Results, first, so that the shown one is read while the mesh is still being parsed
                 Task.WaitAll(resultChunkChecks);
                 List<string> damagedResultNames = new List<string>();
@@ -4450,6 +4457,7 @@ namespace PrePoMax
                 //
                 PmxContainer container = new PmxContainer(Globals.ProgramName, new Version(Globals.ForkVersion));
                 int level = GetZstdLevel(compressionLevel);
+                if (_settings.General.SaveResultsInPmx) _form.SaveResultViews(container, level);
                 ResultsCollection allResults = _allResults;
                 // When the document is written, the results should be empty if set in settings
                 if (!_settings.General.SaveResultsInPmx) _allResults = new ResultsCollection();
@@ -22182,6 +22190,7 @@ namespace PrePoMax
         public void ReplaceStep(string oldStepName, Step newStep)
         {
             _model.StepCollection.ReplaceStep(oldStepName, newStep);
+            if (oldStepName != newStep.Name) _form.RenameViewStep(oldStepName, newStep.Name);
             //
             _form.UpdateTreeNode(ViewGeometryModelResults.Model, oldStepName, newStep, null);
             //
@@ -25098,6 +25107,7 @@ namespace PrePoMax
             _allResults.RemoveCurrentResult();
             if (_allResults.Count == 0) _annotations.RemoveMinMaxAnnotationWidgets();
             _form.SetResultNames();
+            _form.BindResultViews();
             //
             _modelChanged = true;
         }
@@ -38748,7 +38758,7 @@ namespace PrePoMax
             if (resultPlotActive)
             {
                 vtkMaxColorSpectrum colorSpectrum = _settings.GetResultSpectrum(_currentFieldData);
-                if (CurrentResult.Radioss != null && _currentFieldData.Name == RadiossResults.Plastic)
+                if (!CustomPlasticSpectrum && CurrentResult.Radioss != null && _currentFieldData.Name == RadiossResults.Plastic)
                     RadiossSurface.ConfigureSpectrum(colorSpectrum);
                 WidgetSettings widgetSettings = _settings.Widgets;
                 string numberFormat = _settings.General.GetNumberFormat();
