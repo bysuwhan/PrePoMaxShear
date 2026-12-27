@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Keep redistributable files separate from user settings and local tools in bin/x64/Release. -->
+    <OutputPath Condition="'$(PrePoMaxPackageId)' != ''">bin\x64\Package-$(PrePoMaxPackageId)\PrePoMax_OR\</OutputPath>
     <UseWindowsForms>true</UseWindowsForms>
     <ProjectGuid>{1BA289A1-1DEE-4EE3-80C6-0150A1BEAFD4}</ProjectGuid>
     <OutputType>WinExe</OutputType>

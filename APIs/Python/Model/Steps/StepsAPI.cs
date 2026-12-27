@@ -31,6 +31,14 @@ namespace APIs.Python.Model
 
 
         // Methods
+        [PythonAPI("Copy a name or list of names between steps. kind is boundary_conditions, loads, defined_fields, " +
+                   "history_outputs or field_outputs. Returns the new names in order. Uses the same commands as Paste.",
+                   Arguments = "source: str, target: str, kind: str, names: str | list[str]", Returns = "list[str]")]
+        public object copy_items(object source, object target, object kind, object names) =>
+            PythonListConverter.ToPythonList(_service.CopyItems(PythonValueConverter.ToText(source, "source", false),
+                PythonValueConverter.ToText(target, "target", false), PythonValueConverter.ToText(kind, "kind", false),
+                PythonStringListConverter.ToStringArrayOrSingle(names, "names")));
+
         [PythonAPI("Adds a static step using command history. A new step has the incrementation type Default, " +
                    "which uses no time values: time_period, initial_time_increment and max_increments take " +
                    "incrementation_type Automatic or Direct, and min_time_increment and max_time_increment " +

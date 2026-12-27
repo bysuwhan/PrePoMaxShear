@@ -2561,7 +2561,7 @@ namespace PrePoMax
                     int.TryParse(versions[3], out build);
                     //
                     suffix = $"_v{major}.{minor}.{build}";
-                    if (forkVersion != null && forkVersion != new Version(Globals.ForkVersion))
+                    if (forkVersion != null && forkVersion != Globals.ForkFileVersion)
                     {
                         programmNameVersion = $"PrePoMax OR v{forkVersion} ({programmNameVersion})";
                         suffix = $"_OR_v{forkVersion}" + suffix;
@@ -4455,7 +4455,7 @@ namespace PrePoMax
                 // The file keeps the mesh types, so a recognition left for its first reader is made before it is written
                 if (_meshTypesDetectionDeferred) DetectMeshTypes();
                 //
-                PmxContainer container = new PmxContainer(Globals.ProgramName, new Version(Globals.ForkVersion));
+                PmxContainer container = new PmxContainer(Globals.ProgramName, Globals.ForkFileVersion);
                 int level = GetZstdLevel(compressionLevel);
                 if (_settings.General.SaveResultsInPmx) _form.SaveResultViews(container, level);
                 ResultsCollection allResults = _allResults;

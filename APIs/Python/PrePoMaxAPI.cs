@@ -40,6 +40,10 @@ namespace APIs.Python
         public CreateAPI create { get { return _create; } }
         [PythonAPI("The analyses of the model.", Returns = "Jobs")]
         public JobsAPI jobs { get { return _jobs; } }
+        [PythonAPI("OpenRadioss solver settings, benchmarking and estimates.", Returns = "Radioss")]
+        public RadiossAPI radioss { get; }
+        [PythonAPI("Named views sharing the same result data.", Returns = "ResultViews")]
+        public ResultViewsAPI result_views { get; }
         [PythonAPI("What the application shows - the displayed tree, the camera, the plotted result - and a " +
                    "picture of it. None of it is a model change, so none of it is recorded.", Returns = "View")]
         public ViewAPI view { get { return _view; } }
@@ -134,6 +138,8 @@ namespace APIs.Python
             _selection = new SelectionFactoryAPI(selectionService);
             _create = new CreateAPI(selectionService);
             _jobs = new JobsAPI(new JobService(jobGateway));
+            radioss = new RadiossAPI(jobGateway);
+            result_views = new ResultViewsAPI(jobGateway);
             _view = new ViewAPI(viewGateway);
             _jobGateway = jobGateway;
             _modelGateway = modelGateway;

@@ -343,7 +343,11 @@ namespace APIs.Python
                 throw new PythonAPIException("The analysis '" + job.Name + "' is still running. Open its results " +
                                              "once it has finished.");
             if (job.FEMSolver == FEMSolverEnum.OpenRadioss)
-                throw new PythonAPIException("OpenRadioss field results are not imported. Use the job's radioss_directory.");
+            {
+                if (_jobGateway is not IPythonRadiossGateway gateway) throw new PythonAPIException("No OpenRadioss session.");
+                gateway.OpenFrames(null, job.Name);
+                return;
+            }
             string resultsFileName = GetResultsFileName(job);
             if (!File.Exists(resultsFileName))
                 throw new PythonAPIException("The results file of the analysis '" + job.Name + "' does not exist: " +

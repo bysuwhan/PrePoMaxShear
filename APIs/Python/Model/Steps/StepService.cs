@@ -31,6 +31,12 @@ namespace APIs.Python.Model
 
 
         // Methods
+        public string[] CopyItems(string source, string target, string kind, string[] names)
+        {
+            EnsureCommandsAvailable();
+            if (names.Length == 0) throw new PythonAPIException("Select at least one step item.");
+            return _modelGateway.CopyStepItems(ResolveStep(source), ResolveStep(target), kind, names);
+        }
         public string[] GetNames()
         {
             return _modelResolver.GetModel().StepCollection.GetStepNames();

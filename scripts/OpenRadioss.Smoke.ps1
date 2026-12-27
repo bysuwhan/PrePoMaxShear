@@ -33,7 +33,7 @@ finally {
 }
 
 # The test host is pwsh, so resolve the app directory from lib.
-if (!$Starter) { $Starter = Join-Path (Split-Path $lib) 'Solver\OpenCourant\exec\starter_win64.exe' }
+if (!$Starter) { $Starter = Join-Path (Split-Path $lib) 'Solver\OpenCourant\exec\starter_win64_sp.exe' }
 if (!$Starter -or !(Test-Path -LiteralPath $Starter)) { throw 'Supply -Starter with the path to starter_win64.exe.' }
 $directory = (New-Item -ItemType Directory -Force -Path $Output).FullName
 $job = [CaeJob.AnalysisJob]::new('Shear', $Starter, '', $directory)
@@ -124,7 +124,7 @@ $job.Submit(1, 1, $false, 120000)
 if ($job.JobStatus -ne 'OK') { throw $job.GetAllOutputData() }
 $listing = Get-Content -LiteralPath "$($prefix)_0000.out" -Raw
 $expectedFactor = @{Isotropic=0; Kinematic=1; Combined=0.35}[$Hardening]
-if ($listing -notmatch 'ISO-KINEMATIC HARDENING FACTOR.*?=\s*(\S+)' -or [double]$Matches[1] -ne $expectedFactor) {
+if ($listing -notmatch 'ISO-KINEMATIC HARDENING FACTOR.*?=\s*(\S+)' -or [Math]::Abs([double]$Matches[1] - $expectedFactor) -gt 1e-6) {
     throw "Unexpected Starter hardening factor for $Hardening"
 }
 foreach ($suffix in '_0000.out','_0001.out','T01','A001') {

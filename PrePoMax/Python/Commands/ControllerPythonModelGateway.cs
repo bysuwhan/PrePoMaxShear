@@ -741,6 +741,29 @@ namespace PrePoMax.Python
             }
             return null;
         }
+        public string[] CopyStepItems(Step source, Step target, string kind, string[] names)
+        {
+            _controller.RefuseWhenCommandsBlocked("Copy step items");
+            IEnumerable<NamedClass> candidates = kind switch
+            {
+                "boundary_conditions" or "bcs" => source.BoundaryConditions.Values,
+                "loads" => source.Loads.Values,
+                "defined_fields" => source.DefinedFields.Values,
+                "history_outputs" => source.HistoryOutputs.Values,
+                "field_outputs" => source.FieldOutputs.Values,
+                _ => throw new PythonAPIException("Unknown step item kind: " + kind)
+            };
+            var copies = new List<NamedClass>();
+            foreach (var name in names)
+            {
+                var item = System.Linq.Enumerable.FirstOrDefault(candidates, i =>
+                    string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (item == null) throw new PythonAPIException("Unknown step item: " + name);
+                copies.Add(item);
+            }
+            return ModelTree.PasteStepItems(target, copies.ToArray(), _controller.AddStepItemCommand);
+        }
+
         public void AddStep(Step step, bool copyBoundaryConditionsAndLoads)
         {
             _controller.AddStepCommand(step, copyBoundaryConditionsAndLoads);

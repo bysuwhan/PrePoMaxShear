@@ -1,6 +1,7 @@
 ﻿# PrePoMax_OR 유지보수
 
 - Python 실행은 uv를 사용한다.
+- 모델, 해석, 결과 기능의 변경은 GUI, Python API와 MCP를 함께 검토하고, 안내와 회귀 테스트를 갱신한다.
 - 원본은 upstream/master, 포크는 origin/master이다. 동기화할 때 작업 트리를 확인하고 별도 브랜치에서 병합한다. 원본 병합과 포크 구조 변경은 서로 다른 커밋으로 남긴다.
 - 공통 코드에는 필요한 호출과 분기만 둔다. 전용 로직은 별도 클래스 또는 기존 형식의 *.Radioss.cs, *.OR.cs 등 partial 파일에 둔다. 파일 전체 재포맷은 피한다.
 - WinForms 디자이너 생성 파일의 포크 전용 수정은 피하고 초기화 후 확장한다. 번역은 UiText, UiTranslation 및 ko.txt를 활용한다.
@@ -8,7 +9,7 @@
 - 병합 후 저장소 루트에서 다음 검사를 수행한다. 솔버 테스트에는 로컬 SHEAR_SIM 예제와 내장 또는 외부 솔버가 필요하다. MCP 테스트에는 준비된 Python 런타임과 Debug 설정 파일이 필요하다.
 
 ```powershell
-dotnet build PrePoMax.sln -p:Platform=x64 -c Debug
+dotnet build PrePoMax.sln -p:Platform=x64 -c Debug -p:BundleOpenCourant=true
 pwsh -NoProfile -STA -File scripts/Fork.Smoke.ps1
 pwsh -NoProfile -File scripts/OpenRadioss.Smoke.ps1 -Output (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 uv run --no-project scripts/OpenRadioss.Mcp.py
@@ -16,11 +17,37 @@ uv run --no-project scripts/OpenRadioss.Mcp.py
 
 ## OpenCourant Win64 번들
 
-설정 → 솔버 → OpenRadioss → 솔버 선택에서 내장 또는 외부를 선택한다. 내장은 Solver\OpenCourant\exec\starter_win64.exe와 같은 패키지의 Intel MPI를 쓴다. 외부는 기존 Starter 경로를 보존하며, 해석 작업에서 별도로 지정한 실행 파일이 있으면 그 경로가 우선한다.
+설정 → 솔버 → OpenRadioss → 솔버 선택에서 내장 또는 외부를 선택한다. 내장 솔버는 단정밀도(SP)가 기본이다. 솔버 정밀도에서 배정밀도(DP)를 선택할 수 있다. Starter와 SMP/MPI Engine의 정밀도가 함께 바뀌며 벤치마크는 정밀도별로 저장한다. 외부는 기존 Starter 경로를 보존하며, 해석 작업에서 별도로 지정한 실행 파일이 있으면 그 경로가 우선한다.
 
-Debug와 Release 빌드는 PrePoMax/Build/OpenCourant.targets에 고정한 공식 OpenCourant_win64.zip을 PrePoMax/obj/OpenCourant/<태그>에 캐시하고 SHA-256을 검증한 뒤 Solver 아래에 푼다. 오프라인에서는 같은 위치에 ZIP을 미리 두면 된다. 외부 전용으로 빌드하려면 -p:BundleOpenCourant=false를 사용하고 설정에서 외부를 선택한다.
+일반 Debug 및 Release 빌드는 솔버를 설치하거나 ZIP을 생성하지 않는다. 이미 준비한 솔버는 그대로 유지한다. 개발용 내장 솔버가 필요할 때만 다음 명령으로 준비한다. Release 폴더를 준비할 때는 Debug를 Release로 바꾼다.
+
+```powershell
+dotnet build PrePoMax.sln -c Debug -p:Platform=x64 -p:BundleOpenCourant=true
+```
+
+## Windows x64 배포 ZIP 생성
+
+저장소 루트에서 PowerShell 7.4 이상으로 실행한다.
+
+```powershell
+pwsh -NoProfile -File scripts/Build-Release.ps1
+```
+
+- `artifacts/PrePoMax_OR_v<버전>_win64.zip`과 SHA-256 파일을 만든다. 버전은 `PrePoMax/Globals.cs`의 `ForkVersion`을 따른다. 같은 버전의 ZIP은 검증이 끝나면 교체된다. 자동 업로드는 하지 않는다.
+- 임시 폴더에 Release를 빌드하고 OpenCourant와 Intel MPI를 포함한다. 공식 PrePoMax v3.0.2 dev에서 CalculiX, Python, 예제, 도구, 도움말 및 재료 라이브러리를 가져온다. 빌드가 생성한 도움말을 우선하며 개발자의 설정 대신 상대 경로를 담은 새 설정 파일을 만든다.
+- PrePoMax 원본 ZIP과 CalculiX 2.22 소스 압축 파일은 `PrePoMax/obj/Distribution/`, OpenCourant는 `PrePoMax/obj/OpenCourant/<태그>/OpenCourant_win64.zip`에 캐시한다. SHA-256 검증에 실패하면 해당 파일을 확인한다. Release 의존성을 이미 복원했다면 `-NoRestore`로 NuGet 복원을 생략할 수 있다.
+- 배포 전 ZIP을 쓰기 가능한 폴더에 풀고 `PrePoMax_OR/PrePoMax.exe`를 실행한다. 외부 공개 시 배포한 버전의 소스 제공 및 제3자 라이선스 조건도 확인한다.
 
 배포된 앱은 종료 후 Solver\OpenCourant 폴더 전체를 새 Win64 패키지로 교체한다. exec, extlib, hm_cfg_files와 라이선스 파일을 함께 유지한다. 다음 빌드부터 새 버전을 배포하려면 targets의 OpenCourantTag와 OpenCourantHash를 갱신하고 해당 태그의 LICENSE.md를 확인한다. 깨끗한 출력 폴더에 빌드하고 scripts/OpenRadioss.Smoke.ps1 -Benchmark -Mpi로 호환성을 확인한다.
+
+## MCP 자동화
+
+MCP의 `describe_api`에서 `pmx.radioss`, `pmx.result_views`, `pmx.model.steps.copy_items`를 조회하고 `run_python`으로 실행한다. `read_model`은 솔버 설정과 결과 보기 목록을 포함한다. 설정 변경은 프로그램 전체에 적용되며, 작업에 따로 지정한 실행 파일은 유지된다.
+
+- `pmx.radioss.configure(source='bundled', precision='SP', mode='MPI', count=2)`로 내장 단정밀도와 MPI 2프로세스를 선택한다. 배정밀도는 `DP`를 사용한다.
+- `pmx.radioss.benchmark('Shear', plans='1,2,2x1')`로 현재 모델을 측정한다. `pmx.radioss.apply_benchmark('2x1', job='Shear')`로 측정한 조합을 적용하고 `pmx.radioss.estimate('Shear')`로 예상 시간을 초 단위로 조회한다.
+- `pmx.jobs.open_results('Shear')` 또는 `pmx.results.open(path_to_A001)`로 결과를 열고 `pmx.result_views.duplicate('stress')`로 보기를 복제한다. 원본 프레임 열기와 보기 변경은 모델 명령 이력과 별도로 처리한다.
+- `pmx.model.steps.copy_items('Step-1', 'Step-2', 'boundary_conditions', ['BC-1', 'BC-2'])`는 GUI 붙여넣기와 같은 이름 중복 처리 및 추가 명령을 사용한다.
 
 ## OpenRadioss 벤치마크
 

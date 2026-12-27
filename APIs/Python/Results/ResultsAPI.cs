@@ -90,7 +90,7 @@ namespace APIs.Python
             return new StringListAPI(_resolver.GetResultNames());
         }
 
-        [PythonAPI("Opens a .frd, .dat, .odb or .foam result file beside the current model using command " +
+        [PythonAPI("Opens an OpenRadioss frame (A001 etc.) or a .frd, .dat, .odb or .foam result file beside the current model using command " +
                    "history. The model and its command history are kept; a .pmxor, .pmx or .pmh file is refused, " +
                    "because pmx.open opens it. The results of an axisymmetric model are given for the full " +
                    "revolution whichever model is open, since the heading of the .frd file names the model space; " +

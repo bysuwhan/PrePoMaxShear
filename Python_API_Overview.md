@@ -3253,6 +3253,17 @@ argument; give the selection instead.
 
 ## Analyses
 
+### OpenRadioss and result views in PrePoMax OR
+
+Use these calls from the Python console or the MCP `run_python` tool. MCP `read_model`
+includes `radioss` and `result_views`. Use `describe_api` for argument details.
+
+- `pmx.radioss.settings` reports the application defaults. Use `pmx.radioss.configure(source='bundled', precision='SP', mode='MPI', count=4)` to change them. The bundled default is SP. DP uses the double precision Starter and Engine. An external Starter selected by `configure(executable=path)` determines its own precision. The settings apply to jobs that inherit them.
+- `pmx.radioss.benchmark(job='Shear', plans='1,2,2x1')` runs two SMP cases and one MPI case for the active OpenRadioss step. Omit plans for the GUI defaults. This writes the benchmark cache. `pmx.radioss.apply_benchmark('2x1', job='Shear')` applies a measured plan to solver settings. `pmx.radioss.estimate('Shear')['estimated_seconds']` returns None for an unmeasured plan.
+- `pmx.model.steps.copy_items('Step-1', 'Step-2', 'boundary_conditions', ['BC-1', 'BC-2'])` copies named items and returns their new names. Other kinds are `field_outputs`, `history_outputs`, `loads` and `defined_fields`.
+- `pmx.jobs.open_results('Shear')` opens the job's animation series. `pmx.results.open(path_to_A001)` selects a specific frame. OpenRadioss frames use the integrated viewer and do not add an open-file command to the model history.
+- `pmx.result_views.list()` returns the active name, file, sync_time and views grouped by file. Use `select(name, file=None)`, `duplicate(suffix=None)`, `rename(suffix)`, `synchronize_time(enabled)` or `delete()` on `pmx.result_views`. Use `pmx.view.set_result_field` to change the active view. Save project results to persist the views.
+
 ### `Jobs`
 
 Reached as `pmx.jobs`. It shares the collection verbs, except `activate` and `deactivate`, which an

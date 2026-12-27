@@ -13,7 +13,7 @@ using CaeJob;
 
 namespace PrePoMax.Python
 {
-    internal class ControllerPythonJobGateway : IPythonJobGateway
+    internal partial class ControllerPythonJobGateway : IPythonJobGateway
     {
         // Variables
         private readonly Controller _controller;

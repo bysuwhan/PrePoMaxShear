@@ -6,7 +6,7 @@
     <OpenCourantZip>$(OpenCourantCache)\OpenCourant_win64.zip</OpenCourantZip>
   </PropertyGroup>
   <Target Name="BundleOpenCourant" AfterTargets="Build"
-          Condition="'$(BundleOpenCourant)' != 'false' and '$(DesignTimeBuild)' != 'true'">
+          Condition="'$(BundleOpenCourant)' == 'true' and '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <SolverDir>$(TargetDir)Solver</SolverDir>
       <SolverStamp>$(SolverDir)\OpenCourant\.$(OpenCourantTag)</SolverStamp>
@@ -16,6 +16,9 @@
                            or !Exists('$(SolverDir)\OpenCourant\exec\engine_win64.exe')
                            or !Exists('$(SolverDir)\OpenCourant\exec\engine_win64_impi.exe')
                            or !Exists('$(SolverDir)\OpenCourant\extlib\intelOneAPI_runtime\win64\mpiexec.exe')
+                           or !Exists('$(SolverDir)\OpenCourant\exec\starter_win64_sp.exe')
+                           or !Exists('$(SolverDir)\OpenCourant\exec\engine_win64_sp.exe')
+                           or !Exists('$(SolverDir)\OpenCourant\exec\engine_win64_impi_sp.exe')
                            or !Exists('$(SolverDir)\OpenCourant\hm_cfg_files')" />
     <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\Licenses\OpenCourant\LICENSE.md"
           DestinationFolder="$(SolverDir)\OpenCourant" SkipUnchangedFiles="true" />

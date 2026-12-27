@@ -36,6 +36,8 @@ namespace PrePoMax
         [PmxKey(12)] private int _radiossCount;
         // Zero preserves the choice in settings saved before the bundled solver existed.
         [PmxKey(13)] private int _radiossSource;
+        [PmxKey(14)] private bool _radiossDoublePrecision;
+        public bool RadiossDoublePrecision { get => _radiossDoublePrecision; set => _radiossDoublePrecision = value; }
         public bool RadiossBundled
         {
             get => _radiossSource == 1 || (_radiossSource == 0 && string.IsNullOrEmpty(_radiossExe));
@@ -123,7 +125,8 @@ namespace PrePoMax
             get
             {
                 if (RadiossBundled)
-                    return Path.Combine(Tools.GetStartupPath(), "Solver", "OpenCourant", "exec", "starter_win64.exe");
+                    return Path.Combine(Tools.GetStartupPath(), "Solver", "OpenCourant", "exec",
+                                        RadiossDoublePrecision ? "starter_win64.exe" : "starter_win64_sp.exe");
                 if (!string.IsNullOrEmpty(_radiossExe)) return Tools.GetGlobalPath(_radiossExe);
                 string root = Environment.GetEnvironmentVariable("OPENRADIOSS_PATH");
                 if (!string.IsNullOrEmpty(root)) return Path.Combine(root, "exec", "starter_win64.exe");
@@ -170,6 +173,7 @@ namespace PrePoMax
             _femasterExe = null;
             _radiossExe = null;
             _radiossSource = 0;
+            _radiossDoublePrecision = false;
             _radiossSmp = false;
             _radiossCount = 0;
         }

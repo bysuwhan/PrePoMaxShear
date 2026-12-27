@@ -1,8 +1,16 @@
 ﻿# PrePoMax_OR
 
-이 포크는 [PrePoMax](https://github.com/PrePoMax/PrePoMax) 에서 한국어 지원과 OpenRadioss 솔버 연동을 위한 포크입니다.
+이 포크는 [PrePoMax](https://github.com/PrePoMax/PrePoMax) 에서 한국어 지원과 소성 변형 및 파괴 시뮬레이션을 위해 OpenRadioss 솔버 연동을 위한 포크입니다.
 
 [OpenCourant](https://github.com/OpenCourant/OpenCourant) 솔버를 포함시켰습니다.
+
+## 주의사항
+
+20mm 정도 되는 철판의 절단을 쉽게 시뮬레이션 하기 위해 기능들을 추가했으며 전문성을 가지고 엄밀하게 작업한 결과물이 아닙니다. OpenRadioss가 되기는 하지만 모든 옵션들을 구현한 것은 아니라 범용성이 매우 떨어질 걸로 생각합니다.
+
+ChatGPT로 작업하였습니다.
+
+프로그램에 오류가 있을 수 있고 이에 대하여 어떤 책임도 지지 않습니다.
 
 ## 주요 변경점
 

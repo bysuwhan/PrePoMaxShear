@@ -142,9 +142,73 @@ namespace PrePoMax
                 !_book.Views.Any(v => v != _activeView && v.SameStep(_activeView) &&
                     v.Suffix.Equals(input.Text.Trim(), StringComparison.OrdinalIgnoreCase));
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            _activeView.Suffix = input.Text.Trim();
+            SetViewSuffix(input.Text.Trim());
+        }
+
+        private void SetViewSuffix(string suffix)
+        {
+            _activeView.Suffix = suffix;
             _controller.ModelChanged = true;
             RefreshViewList();
+        }
+
+        internal Dictionary<string, object> AutomateViews(string operation, string name, string file, string suffix, bool? sync)
+        {
+            return InvokeIfRequired(() =>
+            {
+                if (operation != "list")
+                {
+                    if (_activeView == null || _controller.CurrentView != ViewGeometryModelResults.Results)
+                        throw new CaeException("Open a result and switch to the results tab first.");
+                    if (operation == "rename" || suffix != null)
+                    {
+                        suffix = suffix?.Trim();
+                        if (string.IsNullOrEmpty(suffix) || _book.Views.Any(v => v.SameStep(_activeView) &&
+                            (operation == "duplicate" || v != _activeView) && v.Suffix.Equals(suffix, StringComparison.OrdinalIgnoreCase)))
+                            throw new CaeException("Provide a unique, non-empty suffix for this step.");
+                    }
+                    switch (operation)
+                    {
+                        case "select":
+                            var matches = _book.Views.Where(v => (file == null || v.File == file) &&
+                                v.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+                            if (matches.Length != 1) throw new CaeException("Specify a unique result view name and file.");
+                            SwitchResultView(matches[0]);
+                            if (_activeView != matches[0]) throw new CaeException("Could not select result view.");
+                            break;
+                        case "duplicate":
+                            DuplicateResultView();
+                            if (suffix != null) SetViewSuffix(suffix);
+                            break;
+                        case "rename": SetViewSuffix(suffix); break;
+                        case "delete":
+                            if (_book.Views.Count(_activeView.SameStep) < 2)
+                                throw new CaeException("Keep at least one view per step.");
+                            var removed = _activeView;
+                            DeleteResultView();
+                            if (_book.Views.Contains(removed)) throw new CaeException("Could not delete result view.");
+                            break;
+                        case "sync": _book.SyncTime = sync.Value; _controller.ModelChanged = true; break;
+                        default: throw new ArgumentException(nameof(operation));
+                    }
+                }
+                CaptureResultView();
+                var views = new Dictionary<string, object>();
+                foreach (var group in _book.Views.GroupBy(v => v.File))
+                {
+                    var items = new Dictionary<string, object>();
+                    foreach (var v in group)
+                        items[v.ToString()] = new Dictionary<string, object> {
+                            ["step"] = v.Step, ["suffix"] = v.Suffix, ["field"] = v.Field,
+                            ["component"] = v.Component, ["increment"] = v.Increment, ["time"] = v.Time
+                        };
+                    views[group.Key] = items;
+                }
+                return new Dictionary<string, object> {
+                    ["active"] = _activeView?.ToString(), ["file"] = _activeView?.File,
+                    ["sync_time"] = _book.SyncTime, ["views"] = views
+                };
+            });
         }
 
         private void DeleteResultView()

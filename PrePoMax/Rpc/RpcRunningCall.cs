@@ -39,6 +39,8 @@ namespace PrePoMax.Rpc
         private volatile bool _isFinished;
         private string _result;
         private ExceptionDispatchInfo _exception;
+        private readonly CancellationTokenSource _cancellation = new();
+        internal CancellationToken Cancellation => _cancellation.Token;
         private volatile bool _isCancelRequested;
         private PythonExecution _execution;
         private int _startInterruptCount;
@@ -180,6 +182,7 @@ namespace PrePoMax.Rpc
                 execution = _execution;
                 hasReachedPython = _hasReachedPython;
             }
+            _cancellation.Cancel();
             if (execution != null)
                 return PythonEngineManager.RequestInterrupt(execution, InterruptDeliveryWaitMilliseconds, out isDelivered);
             if (hasReachedPython) return false;

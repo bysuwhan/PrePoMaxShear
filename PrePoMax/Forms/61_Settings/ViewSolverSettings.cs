@@ -145,6 +145,15 @@ namespace PrePoMax.Settings
             set { _solverSettings.RadiossBundled = value; UpdateRadiossMode(); }
         }
 
+        [Category("OpenRadioss"), Id(5, 6)]
+        [OrderedDisplayName(1, 10, "Solver precision")]
+        [Description("Select single or double precision for the bundled Starter and Engine.")]
+        public bool RadiossDoublePrecision
+        {
+            get => _solverSettings.RadiossDoublePrecision;
+            set => _solverSettings.RadiossDoublePrecision = value;
+        }
+
         [CategoryAttribute("OpenRadioss")]
         [OrderedDisplayName(1, 10, "Starter executable")]
         [DescriptionAttribute("Select starter_win64.exe (DP) or starter_win64_sp.exe (SP) in the OpenRadioss exec folder.")]
@@ -185,6 +194,7 @@ namespace PrePoMax.Settings
 
         private void UpdateRadiossMode()
         {
+            _dctd.GetProperty(nameof(RadiossDoublePrecision)).SetIsBrowsable(RadiossBundled);
             _dctd.GetProperty(nameof(RadiossExe)).SetIsBrowsable(!RadiossBundled);
             _dctd.GetProperty(nameof(RadiossProcesses)).SetIsBrowsable(!RadiossSmp);
             _dctd.GetProperty(nameof(RadiossThreads)).SetIsBrowsable(RadiossSmp);
@@ -210,6 +220,7 @@ namespace PrePoMax.Settings
             _dctd.RenameBooleanPropertyToYesNo(nameof(UsePmxFolderAsWorkDirectory));
             _dctd.RenameBooleanPropertyToYesNo(nameof(BinaryResultsFile));
             _dctd.RenameBooleanProperty(nameof(RadiossBundled), UiText.Get("Built-in"), UiText.Get("External"));
+            _dctd.RenameBooleanProperty(nameof(RadiossDoublePrecision), UiText.Get("Double (DP)"), UiText.Get("Single (SP)"));
             _dctd.RenameBooleanProperty(nameof(RadiossSmp), "SMP", "MPI");
             UpdateRadiossMode();
         }

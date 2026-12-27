@@ -162,6 +162,11 @@ namespace PrePoMax.Mcp
             "        if value(material, 'rtcl', name + '.rtcl'):\n" +
             "            model['rtcl_materials'][name] = {'epscal': value(material, 'epscal', name + '.epscal')}\n" +
             "    model['jobs'] = read_jobs()\n" +
+            "    model['radioss'] = value(pmx.radioss, 'settings', 'radioss.settings')\n" +
+            "    try:\n" +
+            "        model['result_views'] = pmx.result_views.list()\n" +
+            "    except Exception as reason:\n" +
+            "        unreadable.append('result_views: ' + str(reason).splitlines()[0])\n" +
             "    model['results'] = names(pmx, 'results', 'results')\n" +
             "    model['unreadable'] = unreadable\n" +
             "    return model\n" +

@@ -81,13 +81,7 @@ namespace PrePoMax
             FormClosing += (_, e) => { if (cancellation != null) { cancellation.Cancel(); e.Cancel = true; } };
         }
 
-        private DynamicStep CurrentStep()
-        {
-            var active = controller.Model?.StepCollection.StepsList.Where(s => s.Active).ToArray();
-            if (active is not [DynamicStep { OpenRadioss: true, HasStepTimeControl: true } step])
-                throw new CaeException(Get("Use an OpenRadioss dynamic step."));
-            return step;
-        }
+        private DynamicStep CurrentStep() => BenchmarkJob.CurrentStep(controller);
 
         private void SetDefaults()
         {

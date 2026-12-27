@@ -1,5 +1,6 @@
 ﻿using CaeGlobals;
 using CaeResults;
+using CaeJob;
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -47,39 +48,58 @@ namespace PrePoMax
 
         private async void ShowRadiossAnimation(string folder, string job, string selected = null)
         {
-            try
+            try { await LoadRadiossFrames(folder, job, selected, false); }
+            catch (Exception ex) { ExceptionTools.Show(this, ex); }
+        }
+
+        internal void OpenRadiossFrames(string file, AnalysisJob analysis)
+        {
+            string name = analysis?.Name ?? Regex.Match(Path.GetFileName(file), @"^(.+)[Aa][0-9]{3,}$").Groups[1].Value;
+            string folder = analysis?.RadiossDirectory ?? Path.GetDirectoryName(file);
+            if (string.IsNullOrEmpty(name) || !Directory.Exists(folder))
+                throw new CaeException(Get("No OpenRadioss animation frames found."));
+            // Python must see the loaded result before its next statement and receive any load error.
+            LoadRadiossFrames(folder, name, file, true).GetAwaiter().GetResult();
+        }
+
+        private async System.Threading.Tasks.Task LoadRadiossFrames(string folder, string job, string selected, bool synchronous)
+        {
+            string[] files = RadiossAnimation.Files(folder, job);
+            if (files.Length == 0) throw new CaeException(Get("No OpenRadioss animation frames found.") + Environment.NewLine + folder);
+            int index = selected == null ? files.Length - 1 :
+                Array.FindIndex(files, f => string.Equals(f, selected, StringComparison.OrdinalIgnoreCase));
+            bool fitOnOpen = _controller.CurrentResult == null || selected != null;
+            void Read(string path, string parameters)
             {
-                string[] files = RadiossAnimation.Files(folder, job);
-                if (files.Length == 0) throw new CaeException(Get("No OpenRadioss animation frames found.") + Environment.NewLine + folder);
-                int index = selected == null ? files.Length - 1 :
-                    Array.FindIndex(files, f => string.Equals(f, selected, StringComparison.OrdinalIgnoreCase));
-                bool fitOnOpen = _controller.CurrentResult == null || selected != null;
-                await OpenAsync(files[0], (_, _) =>
+                var results = FeResults.ReadRadioss(files, _controller.Model?.UnitSystem);
+                if (results.Radioss.HistoryWarning != null) WriteDataToOutput(results.Radioss.HistoryWarning);
+                _controller.SetResults(results);
+                _controller.CurrentEdgesVisibility = vtkControl.vtkEdgesVisibility.NoEdges;
+                var data = results.GetFirstComponentOfTheFirstFieldAtDefaultIncrement();
+                _controller.CurrentFieldData = results.GetFieldData(data.Name, data.Component, 1, Math.Max(0, index) + 1);
+                InvokeIfRequired(() =>
                 {
-                    var results = FeResults.ReadRadioss(files, _controller.Model?.UnitSystem);
-                    if (results.Radioss.HistoryWarning != null) WriteDataToOutput(results.Radioss.HistoryWarning);
-                    _controller.SetResults(results);
-                    _controller.CurrentEdgesVisibility = vtkControl.vtkEdgesVisibility.NoEdges;
-                    var data = results.GetFirstComponentOfTheFirstFieldAtDefaultIncrement();
-                    _controller.CurrentFieldData = results.GetFieldData(data.Name, data.Component, 1, Math.Max(0, index) + 1);
-                    InvokeIfRequired(() =>
-                    {
-                        tscbDeformationVariable.SelectedIndex = 0;
-                        SetDeformationType(DeformationScaleFactorTypeEnum.TrueScale);
-                    });
-                }, false, () =>
-                {
-                    if (_frmMonitor?.Visible == true) CloseMonitorWindow();
-                    if (selected != null) BindResultViews(index + 1);
-                    if (fitOnOpen)
-                    {
-                        SetStandardView("Isometric", false);
-                        SetZoomToFit(false);
-                    }
-                    ArrangeVisibleArrowWidgets();
+                    tscbDeformationVariable.SelectedIndex = 0;
+                    SetDeformationType(DeformationScaleFactorTypeEnum.TrueScale);
                 });
             }
-            catch (Exception ex) { ExceptionTools.Show(this, ex); }
+            void Finish()
+            {
+                if (_frmMonitor?.Visible == true) CloseMonitorWindow();
+                if (selected != null) BindResultViews(index + 1);
+                if (fitOnOpen)
+                {
+                    SetStandardView("Isometric", false);
+                    SetZoomToFit(false);
+                }
+                ArrangeVisibleArrowWidgets();
+            }
+            if (synchronous)
+            {
+                Open(files[0], Read, false);
+                InvokeIfRequired(Finish);
+            }
+            else await OpenAsync(files[0], Read, false, Finish);
         }
     }
 }

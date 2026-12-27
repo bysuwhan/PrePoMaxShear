@@ -119,8 +119,14 @@ Use actual model names. Set `output_time_interval` instead for fixed time spacin
 per material with `pmx.create.plastic(rows, rtcl=True, epscal=0.8)`, and reactions with `rigid_body` and `components`.
 History is recorded every solver cycle. For dedicated OpenRadioss steps set `step_factor` and `target_step` on the step. Zero target selects automatic stepping. A positive target enables mass scaling. Review added mass after a run.
 Export is optional. It writes both RAD files without running. Use `run_job` and poll `get_job` for
-the run folder. The .out file is a solver listing. OpenRadioss field results require external
-postprocessing.
+the run folder. Open the last frame with pmx.jobs.open_results('Shear') or a specific frame
+with pmx.results.open(path_to_A001). Use pmx.result_views.list(), duplicate(suffix), select(name),
+rename(suffix), synchronize_time(enabled) and delete() to manage the selected view.
+Use pmx.radioss.settings to check defaults. Configure bundled SP (default) or DP and CPU plans via
+pmx.radioss.configure(source='bundled', precision='SP', mode='MPI', count=4), or pass executable
+for an external Starter. For a dedicated step use pmx.radioss.benchmark('Shear', plans='1,2,2x1'),
+estimate('Shear') and apply_benchmark('2x1', job='Shear'). Benchmarking runs the solver.
+Use pmx.model.steps.copy_items(source, target, kind, names) for multi-item step copies.
 
 ## Looking at it
 

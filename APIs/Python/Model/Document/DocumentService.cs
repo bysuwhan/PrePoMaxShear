@@ -77,8 +77,15 @@ namespace APIs.Python.Model
             if (ProjectFile.IsProject(fullFileName) || extension == ".pmh")
                 throw new PythonAPIException("The file '" + fileName + "' is a model file, which replaces the " +
                                              "command history and is opened by pmx.open.");
+            if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(fullFileName), @"^.+[Aa][0-9]{3,}$") &&
+                _jobGateway is IPythonRadiossGateway gateway)
+            {
+                EnsureCommandsAvailable();
+                gateway.OpenFrames(fullFileName, null);
+                return;
+            }
             if (!IsResultFileExtension(extension))
-                throw new PythonAPIException("The argument 'file_name' must name a .frd, .dat, .odb or .foam file.");
+                throw new PythonAPIException("Expected a .frd, .dat, .odb, .foam or OpenRadioss A001 file.");
             //
             EnsureCommandsAvailable();
             _modelGateway.OpenFile(fullFileName);

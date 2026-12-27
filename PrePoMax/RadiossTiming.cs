@@ -22,6 +22,14 @@ namespace PrePoMax
                                      settings.RadiossPlan, new RadiossOptions())];
         }
 
+        internal static DynamicStep CurrentStep(Controller controller)
+        {
+            var active = controller.Model?.StepCollection.StepsList.Where(s => s.Active).ToArray();
+            if (active is not [DynamicStep { OpenRadioss: true, HasStepTimeControl: true } step])
+                throw new CaeException(UiText.Get("Use an OpenRadioss dynamic step."));
+            return step;
+        }
+
         public string CacheFile(FeModel model)
         {
             if (!File.Exists(Starter)) throw new CaeException(UiText.Get("Select starter_win64.exe (DP) or starter_win64_sp.exe (SP) in solver settings."));

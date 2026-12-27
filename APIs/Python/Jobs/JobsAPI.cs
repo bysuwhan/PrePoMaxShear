@@ -95,7 +95,7 @@ namespace APIs.Python
             return this[job.Name];
         }
 
-        [PythonAPI("Opens the results of the named analysis using command history. The results become the " +
+        [PythonAPI("Opens OpenRadioss frames directly at the last increment. Other formats use command history. The results become the " +
                    "current result of pmx.results. A running analysis and a missing results file are refused. " +
                    "A results file modified after the analysis finished raises the question the user interface " +
                    "asks, which an unattended run refuses as a prompt. As the Results action does, the result " +

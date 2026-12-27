@@ -55,7 +55,12 @@ namespace UserControls
                 string folder = node.Parent?.Tag is Step ? node.Name : StepItemFolder(node.Tag);
                 if (_copiedStepItems.Any(item => StepItemFolder(item) != folder)) return false;
             }
-            return _copiedStepItems.All(item => item switch
+            return SupportsStepItems(step, _copiedStepItems);
+        }
+
+        private static bool SupportsStepItems(Step step, NamedClass[] items)
+        {
+            return items.All(item => item switch
             {
                 HistoryOutput or FieldOutput => true,
                 BoundaryCondition bc => step.IsBoundaryConditionSupported(bc),
@@ -102,24 +107,33 @@ namespace UserControls
                 var node = GetSingleSelectedNodeIncludingGroupItems(cltvModel);
                 Step step = GetClipboardStep(node);
                 if (!CanPasteStepItem(node, step)) return;
-                foreach (var item in _copiedStepItems)
-                {
-                    var copy = item.DeepClone();
-                    copy.Name = copy switch
-                    {
-                        HistoryOutput => StepItemName(step.HistoryOutputs, copy.Name),
-                        FieldOutput => StepItemName(step.FieldOutputs, copy.Name),
-                        BoundaryCondition => StepItemName(step.BoundaryConditions, copy.Name),
-                        CaeModel.Load => StepItemName(step.Loads, copy.Name),
-                        DefinedField => StepItemName(step.DefinedFields, copy.Name),
-                        _ => throw new NotSupportedException()
-                    };
-                    // Let the normal add command rebuild picked regions even when pasting into an earlier step.
-                    if (copy is IMultiRegion { CreationData: not null } region) region.RegionType = RegionTypeEnum.Selection;
-                    addCommand(step.Name, copy);
-                }
+                PasteStepItems(step, _copiedStepItems, addCommand);
             }
             catch (Exception ex) { ExceptionTools.Show(this, ex); }
+        }
+
+        public static string[] PasteStepItems(Step step, NamedClass[] items, Action<string, NamedClass> addCommand)
+        {
+            if (!SupportsStepItems(step, items)) throw new CaeException("Unsupported item for the target step.");
+            var added = new List<string>();
+            foreach (var item in items)
+            {
+                var copy = item.DeepClone();
+                copy.Name = copy switch
+                {
+                    HistoryOutput => StepItemName(step.HistoryOutputs, copy.Name),
+                    FieldOutput => StepItemName(step.FieldOutputs, copy.Name),
+                    BoundaryCondition => StepItemName(step.BoundaryConditions, copy.Name),
+                    CaeModel.Load => StepItemName(step.Loads, copy.Name),
+                    DefinedField => StepItemName(step.DefinedFields, copy.Name),
+                    _ => throw new NotSupportedException()
+                };
+                // Let the normal add command rebuild picked regions even when pasting into an earlier step.
+                if (copy is IMultiRegion { CreationData: not null } region) region.RegionType = RegionTypeEnum.Selection;
+                addCommand(step.Name, copy);
+                added.Add(copy.Name);
+            }
+            return added.ToArray();
         }
     }
 }

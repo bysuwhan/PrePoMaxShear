@@ -1,5 +1,6 @@
 """Run with uv run scripts/OpenRadioss.Mcp.py after the x64 Debug build and Prepare-PythonRuntime.ps1."""
 import json
+import math
 from pathlib import Path
 import secrets
 import sys
@@ -17,10 +18,18 @@ def exercise(session):
     wait_until_idle(endpoint)
 
     def run(source):
-        result = endpoint.python(source)
+        result = endpoint.json_tool("run_python", {"source": source, "timeout": 160})
         assert not result.get("failed") and not result.get("running"), result
 
     run("""
+cfg = pmx.radioss.settings
+assert cfg['source'] == 'bundled' and cfg['precision'] == 'SP', cfg
+cfg = pmx.radioss.configure(precision='DP', mode='SMP', count=1)
+assert cfg['executable'].endswith('starter_win64.exe'), cfg
+external = pmx.radioss.configure(executable=cfg['executable'])
+assert external['source'] == 'external'
+cfg = pmx.radioss.configure(source='bundled', precision='SP', mode='MPI', count=2)
+assert cfg['executable'].endswith('starter_win64_sp.exe') and cfg['count']==2, cfg
 original = pmx.view.invert_zoom, pmx.view.shift_zoom
 pmx.view.set_navigation(invert_zoom=not original[0], shift_zoom=not original[1])
 assert pmx.view.invert_zoom != original[0] and pmx.view.shift_zoom != original[1]
@@ -38,11 +47,24 @@ job = pmx.jobs.add('Shear', fem_solver='OpenRadioss', failure_material='S185', e
 job = pmx.jobs.replace('Shear', epscal=0.8, idel=2)
 assert job.epscal == 0.8 and job.idel == 2 and job.history_name == 'Force1' and not job.deletion_time
 """)
-    for path, member in [("pmx.jobs['Shear']", "export_rad"), ("pmx.view", "set_navigation")]:
+    endpoint.failing_python("pmx.radioss.configure(precision='quad')")
+    endpoint.failing_python("pmx.radioss.configure(count=0)")
+    endpoint.failing_python("pmx.radioss.configure(source='external', precision='SP')")
+    run("""
+assert pmx.radioss.settings['precision']=='SP'
+pmx.radioss.configure(precision='DP')
+assert pmx.jobs['Shear'].executable.endswith('starter_win64.exe')
+pmx.radioss.configure(precision='SP')
+assert pmx.jobs['Shear'].executable.endswith('starter_win64_sp.exe')
+""")
+    for path, member in [("pmx.jobs['Shear']", "export_rad"), ("pmx.view", "set_navigation"),
+                         ("pmx.radioss", "benchmark"), ("pmx.result_views", "duplicate"),
+                         ("pmx.model.steps", "copy_items")]:
         api = endpoint.json_tool("describe_api", {"path": path})
         assert member in [x["name"] for x in api["members"]]
     endpoint.failing_python("pmx.jobs.replace('Shear', idel=9)")
     model = endpoint.json_tool("read_model")
+    assert model["radioss"]["precision"] == "SP" and not model["result_views"]["views"]
     assert model["jobs"][0]["epscal"] == 0.8 and model["jobs"][0]["idel"] == 2
     assert model["rtcl_materials"]["TestSteel"]["epscal"] == 0.71
     assert model["steps_detail"][0]["open_radioss"]
@@ -121,17 +143,61 @@ job.export_rad({str(deck)!r})
     assert job["status"] == "OK" and job["fem_solver"] == "OpenRadioss", job
     assert (Path(job["radioss_directory"]) / "Short_0001.out").is_file()
     listing = (Path(job["radioss_directory"]) / "Short_0000.out").read_text(errors="replace")
-    assert float(listing.split("ISO-KINEMATIC HARDENING FACTOR")[1].split("=")[1].split()[0]) == 0.6
+    factor = float(listing.split("ISO-KINEMATIC HARDENING FACTOR")[1].split("=")[1].split()[0])
+    assert math.isclose(factor, 0.6, rel_tol=1e-6), factor
     print("MCP RAD export, overwrite protection, Starter and Engine passed.")
+    run("""
+pmx.jobs.open_results('Short')
+v=pmx.result_views
+original=v.list()['active']
+assert original and pmx.results.get_names(), v.list()
+assert v.duplicate('test')['active'].endswith('-test')
+assert v.rename('second')['active'].endswith('-second')
+assert not v.synchronize_time(False)['sync_time']
+pmx.view.set_result_increment(1,1)
+assert v.select(original)['active']==original
+""")
+    model = endpoint.json_tool("read_model")
+    state = model["result_views"]
+    assert len(state["views"][state["file"]]) == 2
+    endpoint.failing_python("v.rename('second')")
+    run("v.delete()\nassert v.synchronize_time(True)['sync_time']")
+    endpoint.failing_python("v.delete()")
+    frame = Path(job["radioss_directory"]) / "ShortA001"
+    run(f"pmx.results.open({str(frame)!r})\ns=v.list()\nassert s['views'][s['file']][s['active']]['increment']==1,s")
+    print("MCP job results, direct frames and result views passed.")
+    run("""
+pmx.view.current = 'femodel'
+bcs = list(pmx.model.steps['Step-1'].bcs.get_names())
+assert len(bcs) >= 2, bcs
+pmx.model.steps.add_dynamic('Speed', open_radioss=True, copy_bcs_and_loads=False,
+    time_period=0.001, target_step=1e-5, output_intervals=3)
+copied = pmx.model.steps.copy_items('Step-1','Speed','boundary_conditions',bcs)
+assert list(copied)==bcs
+pmx.model.steps.deactivate(['Step-1'])
+""")
+    endpoint.failing_python("pmx.radioss.benchmark('Short', plans='2x2')")
+    run("""
+t = pmx.radioss.benchmark('Short', plans='1,2x1')
+assert t['precision']=='SP' and t['samples']['2x1']['mode']=='MPI'
+assert pmx.radioss.apply_benchmark('2x1', job='Short')['estimated_seconds']>0
+assert t['samples']['1']['cycles']>0,t
+assert pmx.radioss.apply_benchmark('1', job='Short')['estimated_seconds']>0
+assert pmx.radioss.estimate('Short')['estimated_seconds']>0
+""")
+    endpoint.failing_python("pmx.radioss.apply_benchmark('2', job='Short')")
+    run("assert pmx.radioss.settings['mode']=='SMP' and pmx.radioss.settings['count']==1")
+    print("MCP step copies, benchmark, apply and estimate passed.")
 
 
 def main():
-    build = ROOT / "PrePoMax/bin/x64/Debug"
+    build = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "PrePoMax/bin/x64/Debug"
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "settings.json"
         settings = json.loads((build / "settings.json").read_text(encoding="utf-8-sig"))
-        settings["Automation"].update(accessToken=secrets.token_urlsafe(32), isReadOnly=False)
-        settings["General"]["openLastFile"] = False
+        settings.setdefault("Automation", {}).update(accessToken=secrets.token_urlsafe(32), isReadOnly=False)
+        settings.setdefault("General", {})["openLastFile"] = False
+        settings.setdefault("Solver", {}).update(radiossSource=1, radiossDoublePrecision=False)
         path.write_text(json.dumps(settings), encoding="utf-8")
         session = ChildSession(executable=str(build / "PrePoMax.com"), settings=path)
         try:

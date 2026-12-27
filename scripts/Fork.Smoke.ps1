@@ -17,9 +17,11 @@ Write-Output "Benchmark defaults passed: $cases"
 
 $settings = [PrePoMax.SolverSettings]::new()
 $solverView = [PrePoMax.Settings.ViewSolverSettings]::new($settings)
-if (!$solverView.RadiossBundled -or $settings.RadiossExe -notlike '*\Solver\OpenCourant\exec\starter_win64.exe') {
+if (!$solverView.RadiossBundled -or $settings.RadiossExe -notlike '*\Solver\OpenCourant\exec\starter_win64_sp.exe') {
     throw 'Expected the bundled solver by default'
 }
+$solverView.RadiossDoublePrecision = $true
+if ($settings.RadiossExe -notlike '*\starter_win64.exe') { throw 'Expected DP starter' }
 $bundle = "$root\PrePoMax\bin\x64\Debug\Solver\OpenCourant"
 $external = "$bundle\exec\starter_win64_sp.exe"
 if ([CaeJob.RadiossParallel]::FindMpi($external) -ne "$bundle\extlib\intelOneAPI_runtime\win64\mpiexec.exe") {
@@ -28,7 +30,7 @@ if ([CaeJob.RadiossParallel]::FindMpi($external) -ne "$bundle\extlib\intelOneAPI
 foreach ($builtIn in $false,$true,$false) {
     $solverView.RadiossBundled = $builtIn
     $props = [ComponentModel.TypeDescriptor]::GetProperties($solverView)
-    if ($props['RadiossExe'].IsBrowsable -eq $builtIn) { throw 'Starter visibility' }
+    if ($props['RadiossDoublePrecision'].IsBrowsable -ne $builtIn -or $props['RadiossExe'].IsBrowsable -eq $builtIn) { throw 'Starter visibility' }
     if (!$builtIn -and !$assignedStarter) { $solverView.RadiossExe = $external; $assignedStarter = $true }
     if (($settings.RadiossExe -eq $external) -eq $builtIn) { throw 'Starter selection' }
 }
@@ -38,10 +40,11 @@ try {
     $container = [PrePoMax.SettingsContainer]::new()
     $container.Solver.RadiossExe = $external
     $container.Solver.RadiossBundled = $true
+    $container.Solver.RadiossDoublePrecision = $true
     $container.SaveToFile($settingsPath)
     $loaded = [PrePoMax.SettingsContainer]::new()
     $loaded.LoadFromFile()
-    if (!$loaded.Solver.RadiossBundled) { throw 'Lost solver choice' }
+    if (!$loaded.Solver.RadiossDoublePrecision -or !$loaded.Solver.RadiossBundled) { throw 'Lost solver choice' }
     $loaded.Solver.RadiossBundled = $false
     if ($loaded.Solver.RadiossExe -ne $external) { throw 'Lost external path' }
     $old = Get-Content $settingsPath -Raw | ConvertFrom-Json
@@ -51,7 +54,7 @@ try {
     if ($loaded.Solver.RadiossBundled -or $loaded.Solver.RadiossExe -ne $external) { throw 'Legacy solver migration' }
 } finally { [PrePoMax.SettingsContainer]::OverrideFileName = $null }
 $solverView.Reset()
-if (!$solverView.RadiossBundled) { throw 'Expected built-in after reset' }
+if (!$solverView.RadiossBundled -or $solverView.RadiossDoublePrecision) { throw 'Expected built-in SP after reset' }
 Write-Output 'Bundled solver, MPI, external path and settings migration passed'
 foreach ($smp in $false,$true,$false) {
     $solverView.RadiossSmp = $smp
