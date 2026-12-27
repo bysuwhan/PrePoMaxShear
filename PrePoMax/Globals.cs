@@ -1,4 +1,4 @@
-﻿// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
+// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
 //
 // Licensed under the terms defined in the LICENSE file located in the root directory of this source code.
 //
@@ -25,7 +25,7 @@ namespace PrePoMax
         public static string ReleaseCandidate = "";
         //
         public const string ForkRepository = "https://github.com/bysuwhan/PrePoMax_OR";
-        public const string ForkVersion = "0.1";
+        public const string ForkVersion = "0.2";
         // PMXOR always stores three unsigned version components, even for a two-part display version.
         public static readonly Version ForkFileVersion = Version.Parse(ForkVersion.Split('.').Length == 2
             ? ForkVersion + ".0" : ForkVersion);

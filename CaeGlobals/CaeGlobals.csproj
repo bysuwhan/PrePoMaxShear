@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ProjectGuid>{104CAEBC-0761-4850-A97D-3FC59116C5B6}</ProjectGuid>
@@ -31,5 +31,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Localization\ko.txt" LogicalName="CaeGlobals.Localization.ko" />
+    <EmbeddedResource Include="Localization\zh-CN.txt" LogicalName="CaeGlobals.Localization.zh-CN" />
   </ItemGroup>
 </Project>

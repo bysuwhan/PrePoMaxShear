@@ -132,7 +132,7 @@ job.export_rad({str(deck)!r})
     with project.open("rb") as stream:
         header = stream.read(64)
     assert header[:8] == b"PMXO\x01\0\0\0" and header[8:40].startswith(b"PrePoMax v")
-    assert header[56:62] == b"\x00\x00\x01\x00\x00\x00"
+    assert header[56:62] == b"\x00\x00\x02\x00\x00\x00"
     legacy = project.with_name("Legacy.PMX")
     legacy.write_bytes(project.read_bytes())
     with legacy.open("r+b") as stream:

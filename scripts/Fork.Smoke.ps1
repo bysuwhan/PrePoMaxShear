@@ -1,4 +1,4 @@
-﻿#requires -Version 7.6
+#requires -Version 7.6
 # Run in a fresh pwsh -STA after building x64 Debug.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -79,7 +79,7 @@ foreach ($name in [Enum]::GetNames([vtkControl.Native.VtkNativeNavigation])) {
 }
 if ($ids[10001] -ne 'SetShiftZoom') { throw 'Missing Shift zoom command' }
 
-foreach ($language in 'English','한국어') {
+foreach ($language in 'English','한국어','简体中文') {
     [CaeGlobals.UiText]::Initialize($language, [cultureinfo]::CurrentCulture)
     $splash = [PrePoMax.Forms.FrmSplash]::new()
     try {
@@ -112,6 +112,22 @@ foreach ($language in 'English','한국어') {
         Write-Output "Separate splash headers passed: $($title.Text) / $($original.Controls['labProgramName'].Text)"
     } finally { $splash.Dispose() }
 }
+
+[CaeGlobals.UiText]::Initialize([CaeGlobals.UiText]::SystemLanguage, [cultureinfo]::GetCultureInfo('zh-CN'))
+if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('File') -ne '文件' -or [CaeGlobals.UiText]::Get('OK') -ne '确定') {
+    throw 'System zh-CN localization failed'
+}
+[CaeGlobals.UiText]::Initialize([CaeGlobals.UiText]::SystemLanguage, [cultureinfo]::GetCultureInfo('zh-TW'))
+if ([CaeGlobals.UiText]::Enabled) { throw 'zh-TW should fall back to English' }
+[CaeGlobals.UiText]::Initialize('zh-CN', [cultureinfo]::InvariantCulture)
+if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('Mesh') -ne '网格') {
+    throw 'Explicit zh-CN localization failed'
+}
+$generalView = [PrePoMax.Settings.ViewGeneralSettings]::new([PrePoMax.GeneralSettings]::new())
+$langProp = [ComponentModel.TypeDescriptor]::GetProperties($generalView)['Language']
+$langValues = @($langProp.Converter.GetStandardValues())
+if ($langValues -notcontains [CaeGlobals.UiText]::ChineseSimplified) { throw 'Missing zh-CN in general settings' }
+Write-Output 'zh-CN localization checks passed'
 
 [CaeGlobals.UiText]::Initialize('한국어', [cultureinfo]::CurrentCulture)
 function Test-StepProperties($view) {

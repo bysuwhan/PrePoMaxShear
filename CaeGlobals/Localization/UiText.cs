@@ -12,14 +12,20 @@ namespace CaeGlobals
         public const string SystemLanguage = "System language";
         public const string English = "English";
         public const string Korean = "한국어";
+        public const string ChineseSimplified = "简体中文";
         private static Dictionary<string, string> _messages;
         public static bool Enabled => _messages != null;
 
         public static void Initialize(string language, CultureInfo systemUICulture)
         {
             if (language == SystemLanguage)
-                language = systemUICulture.TwoLetterISOLanguageName == "ko" ? Korean : English;
-            _messages = language == Korean ? Load("ko") : null;
+                language = ResolveSystemLanguage(systemUICulture);
+            _messages = language switch
+            {
+                Korean or "ko" => Load("ko"),
+                ChineseSimplified or "zh-CN" => Load("zh-CN"),
+                _ => null,
+            };
             MessageBoxManager.OK = Get("OK");
             MessageBoxManager.Cancel = Get("Cancel");
             MessageBoxManager.Abort = Get("Abort");
@@ -27,6 +33,21 @@ namespace CaeGlobals
             MessageBoxManager.Ignore = Get("Ignore");
             MessageBoxManager.Yes = Get("Yes");
             MessageBoxManager.No = Get("No");
+        }
+
+        private static string ResolveSystemLanguage(CultureInfo culture)
+        {
+            if (culture == null) return English;
+            if (culture.TwoLetterISOLanguageName == "ko") return Korean;
+            for (CultureInfo current = culture; current != null && !string.IsNullOrEmpty(current.Name); current = current.Parent)
+            {
+                if (current.Name.Equals("zh-Hans", StringComparison.OrdinalIgnoreCase) ||
+                    current.Name.Equals("zh-CN", StringComparison.OrdinalIgnoreCase) ||
+                    current.Name.Equals("zh-SG", StringComparison.OrdinalIgnoreCase) ||
+                    current.Name.Equals("zh-CHS", StringComparison.OrdinalIgnoreCase))
+                    return ChineseSimplified;
+            }
+            return English;
         }
 
         private static Dictionary<string, string> Load(string code)
