@@ -79,7 +79,7 @@ foreach ($name in [Enum]::GetNames([vtkControl.Native.VtkNativeNavigation])) {
 }
 if ($ids[10001] -ne 'SetShiftZoom') { throw 'Missing Shift zoom command' }
 
-foreach ($language in 'English','한국어','简体中文') {
+foreach ($language in 'English','한국어','日本語','简体中文') {
     [CaeGlobals.UiText]::Initialize($language, [cultureinfo]::CurrentCulture)
     $splash = [PrePoMax.Forms.FrmSplash]::new()
     try {
@@ -113,6 +113,14 @@ foreach ($language in 'English','한국어','简体中文') {
     } finally { $splash.Dispose() }
 }
 
+[CaeGlobals.UiText]::Initialize([CaeGlobals.UiText]::SystemLanguage, [cultureinfo]::GetCultureInfo('ja-JP'))
+if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('File') -ne 'ファイル' -or [CaeGlobals.UiText]::Get('Cancel') -ne 'キャンセル') {
+    throw 'System ja-JP localization failed'
+}
+[CaeGlobals.UiText]::Initialize('ja', [cultureinfo]::InvariantCulture)
+if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('Mesh') -ne 'メッシュ') {
+    throw 'Explicit ja localization failed'
+}
 [CaeGlobals.UiText]::Initialize([CaeGlobals.UiText]::SystemLanguage, [cultureinfo]::GetCultureInfo('zh-CN'))
 if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('File') -ne '文件' -or [CaeGlobals.UiText]::Get('OK') -ne '确定') {
     throw 'System zh-CN localization failed'
@@ -126,8 +134,9 @@ if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('Mesh') -ne '网�
 $generalView = [PrePoMax.Settings.ViewGeneralSettings]::new([PrePoMax.GeneralSettings]::new())
 $langProp = [ComponentModel.TypeDescriptor]::GetProperties($generalView)['Language']
 $langValues = @($langProp.StatandardValues | ForEach-Object { $_.Value })
+if ($langValues -notcontains [CaeGlobals.UiText]::Japanese) { throw 'Missing ja in general settings' }
 if ($langValues -notcontains [CaeGlobals.UiText]::ChineseSimplified) { throw 'Missing zh-CN in general settings' }
-Write-Output 'zh-CN localization checks passed'
+Write-Output 'ja and zh-CN localization checks passed'
 
 [CaeGlobals.UiText]::Initialize('한국어', [cultureinfo]::CurrentCulture)
 function Test-StepProperties($view) {

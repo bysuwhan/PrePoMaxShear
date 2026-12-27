@@ -12,6 +12,7 @@ namespace CaeGlobals
         public const string SystemLanguage = "System language";
         public const string English = "English";
         public const string Korean = "한국어";
+        public const string Japanese = "日本語";
         public const string ChineseSimplified = "简体中文";
         private static Dictionary<string, string> _messages;
         public static bool Enabled => _messages != null;
@@ -23,6 +24,7 @@ namespace CaeGlobals
             _messages = language switch
             {
                 Korean or "ko" => Load("ko"),
+                Japanese or "ja" or "ja-JP" => Load("ja"),
                 ChineseSimplified or "zh-CN" => Load("zh-CN"),
                 _ => null,
             };
@@ -39,6 +41,7 @@ namespace CaeGlobals
         {
             if (culture == null) return English;
             if (culture.TwoLetterISOLanguageName == "ko") return Korean;
+            if (culture.TwoLetterISOLanguageName == "ja") return Japanese;
             for (CultureInfo current = culture; current != null && !string.IsNullOrEmpty(current.Name); current = current.Parent)
             {
                 if (current.Name.Equals("zh-Hans", StringComparison.OrdinalIgnoreCase) ||
