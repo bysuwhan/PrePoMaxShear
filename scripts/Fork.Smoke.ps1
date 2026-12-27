@@ -125,7 +125,7 @@ if (![CaeGlobals.UiText]::Enabled -or [CaeGlobals.UiText]::Get('Mesh') -ne 'ç½‘æ
 }
 $generalView = [PrePoMax.Settings.ViewGeneralSettings]::new([PrePoMax.GeneralSettings]::new())
 $langProp = [ComponentModel.TypeDescriptor]::GetProperties($generalView)['Language']
-$langValues = @($langProp.Converter.GetStandardValues())
+$langValues = @($langProp.StatandardValues | ForEach-Object { $_.Value })
 if ($langValues -notcontains [CaeGlobals.UiText]::ChineseSimplified) { throw 'Missing zh-CN in general settings' }
 Write-Output 'zh-CN localization checks passed'
 
