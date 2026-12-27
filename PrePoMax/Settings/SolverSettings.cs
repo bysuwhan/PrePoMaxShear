@@ -34,6 +34,13 @@ namespace PrePoMax
         [PmxKey(10)] private string _radiossExe;
         [PmxKey(11)] private bool _radiossSmp;
         [PmxKey(12)] private int _radiossCount;
+        // Zero preserves the choice in settings saved before the bundled solver existed.
+        [PmxKey(13)] private int _radiossSource;
+        public bool RadiossBundled
+        {
+            get => _radiossSource == 1 || (_radiossSource == 0 && string.IsNullOrEmpty(_radiossExe));
+            set => _radiossSource = value ? 1 : 2;
+        }
         private static readonly Lazy<int> PhysicalCores = new(() =>
             Math.Clamp(RadiossParallel.PhysicalCores(), 1, Environment.ProcessorCount));
 
@@ -115,7 +122,9 @@ namespace PrePoMax
         {
             get
             {
-                if (_radiossExe != null) return Tools.GetGlobalPath(_radiossExe);
+                if (RadiossBundled)
+                    return Path.Combine(Tools.GetStartupPath(), "Solver", "OpenCourant", "exec", "starter_win64.exe");
+                if (!string.IsNullOrEmpty(_radiossExe)) return Tools.GetGlobalPath(_radiossExe);
                 string root = Environment.GetEnvironmentVariable("OPENRADIOSS_PATH");
                 if (!string.IsNullOrEmpty(root)) return Path.Combine(root, "exec", "starter_win64.exe");
                 foreach (var drive in DriveInfo.GetDrives())
@@ -126,7 +135,7 @@ namespace PrePoMax
                 }
                 return null;
             }
-            set { _radiossExe = SetExecutable(value, "OpenRadioss"); }
+            set { _radiossExe = SetExecutable(value, "OpenRadioss"); RadiossBundled = false; }
         }
 
         public string FEMasterExe
@@ -160,6 +169,7 @@ namespace PrePoMax
             _abaqusExe = null;
             _femasterExe = null;
             _radiossExe = null;
+            _radiossSource = 0;
             _radiossSmp = false;
             _radiossCount = 0;
         }

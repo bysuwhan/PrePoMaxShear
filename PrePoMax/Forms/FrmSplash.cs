@@ -23,7 +23,7 @@ namespace PrePoMax.Forms
     public partial class FrmSplash : Form
     {
         private Size _collapsedSize = new Size(600, 280);
-        private Size _expandedSize = new Size(600, 458);
+        private Size _expandedSize = new Size(600, 420);
         private bool _topMostWhileApplicationIsInForeground;
         private volatile bool _closeRequested;
         //
@@ -76,11 +76,9 @@ namespace PrePoMax.Forms
         public FrmSplash()
         {
             InitializeComponent();
-            InitializeForkControls();
             //
-            ShowHelp = false;
             Text = Globals.DisplayTitle;
-            labProgramName.Text = Globals.ForkTitle;
+            labProgramName.Text = Globals.ProgramName;
             // Select the image
             Random rand = new Random(DateTime.Now.Millisecond);
             int splashId = rand.Next(2) + 1;
@@ -89,6 +87,8 @@ namespace PrePoMax.Forms
             else if (splashId == 2) BackgroundImage = Resources.Splash_02;
             //
             ScaleImages();
+            InitializeForkControls();
+            ShowHelp = false;
         }
         private SizeF GetScaleFactor()
         {
@@ -123,7 +123,6 @@ namespace PrePoMax.Forms
             set
             {
                 llHomePage.Visible = value;
-                llRepository.Visible = value;
                 llClose.Visible = value;
                 //progressBar.Visible = !value;
                 if (value) progressBar.Style = ProgressBarStyle.Continuous;
@@ -135,6 +134,7 @@ namespace PrePoMax.Forms
                 //
                 SizeF factor = GetScaleFactor();
                 size = new Size((int)Math.Round(size.Width * factor.Width), (int)Math.Round(size.Height * factor.Height));
+                size.Height += _forkHeader.Height;
                 this.MinimumSize = Size.Empty;
                 this.MaximumSize = Size.Empty;
                 this.Size = size;
@@ -153,7 +153,7 @@ namespace PrePoMax.Forms
         }
         private void llHomePage_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            System.Diagnostics.Process.Start(Globals.HomePage);
+            OpenProject(Globals.HomePage);
         }
 
         private void llKimm_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)

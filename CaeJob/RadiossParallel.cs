@@ -42,9 +42,12 @@ namespace CaeJob
             return string.Join(", ", values);
         }
 
-        public static string FindMpi()
+        public static string FindMpi(string solver = null)
         {
             var paths = new List<string>();
+            if (Path.IsPathFullyQualified(solver ?? ""))
+                paths.Add(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(solver)),
+                                       "extlib", "intelOneAPI_runtime", "win64"));
             string root = Environment.GetEnvironmentVariable("I_MPI_ROOT");
             if (!string.IsNullOrEmpty(root)) paths.Add(Path.Combine(root, "bin"));
             paths.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

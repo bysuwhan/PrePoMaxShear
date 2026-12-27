@@ -1,4 +1,4 @@
-﻿// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
+// PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
 //
 // Licensed under the terms defined in the LICENSE file located in the root directory of this source code.
 //
@@ -7,6 +7,7 @@
 // Author: Matej Borovinšek
 // Contributors:
 
+using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -14,41 +15,72 @@ namespace PrePoMax.Forms
 {
     public partial class FrmSplash
     {
-        private void llRepository_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private static void OpenProject(string url)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Globals.ForkRepository)
-            {
-                UseShellExecute = true
-            });
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         }
 
-        private readonly LinkLabel llRepository = new LinkLabel();
+        private readonly Panel _forkHeader = new Panel();
 
         private void InitializeForkControls()
         {
-            SizeF scale = GetScaleFactor();
-            var version = new Label
+            // Keep the entire upstream splash in its own coordinate system, including its background.
+            var original = new Panel
             {
-                Name = "labBaseVersion",
-                Text = Globals.BaseTitle,
-                BackColor = Color.Transparent,
-                Font = new Font("Segoe UI", 11.25F),
-                Location = new Point((int)(46 * scale.Width), (int)(48 * scale.Height)),
-                Size = new Size((int)(260 * scale.Width), (int)(24 * scale.Height)),
+                Name = "originalSplash",
+                Dock = DockStyle.Fill,
+                BackgroundImage = BackgroundImage,
+                BackgroundImageLayout = BackgroundImageLayout,
+                BackColor = BackColor
+            };
+            BackgroundImage = null;
+            var children = new Control[Controls.Count];
+            Controls.CopyTo(children, 0);
+            original.Controls.AddRange(children);
+
+            SizeF scale = GetScaleFactor();
+            int X(int x) => (int)System.Math.Round(x * scale.Width);
+            int Y(int y) => (int)System.Math.Round(y * scale.Height);
+            _forkHeader.Name = "forkHeader";
+            _forkHeader.Dock = DockStyle.Top;
+            int headerHeight = labProgramName.Height + Y(30);
+            var gap = new Panel { Name = "forkGap", Dock = DockStyle.Bottom, Height = Y(6), BackColor = Color.White };
+            _forkHeader.Height = headerHeight + gap.Height;
+            // Match the solid blue strip in the selected upstream splash image.
+            _forkHeader.BackColor = ((Bitmap)original.BackgroundImage).GetPixel(10, 10);
+            var title = new Label
+            {
+                Name = "labForkTitle",
+                Text = Globals.ForkTitle,
+                ForeColor = Color.Black,
+                Font = labProgramName.Font,
+                Bounds = new Rectangle(X(11), Y(2), X(575), labProgramName.Height),
                 TextAlign = ContentAlignment.MiddleLeft
             };
-            llClose.Top = (int)((_expandedSize.Height - 30) * scale.Height);
-            llRepository.Name = "llRepository";
-            llRepository.Text = Globals.ForkRepository;
-            llRepository.Font = version.Font;
-            llRepository.AutoSize = true;
-            llRepository.Location = new Point((int)(12 * scale.Width), llClose.Top);
-            llRepository.TabIndex = 13;
-            llRepository.LinkClicked += llRepository_LinkClicked;
-            Controls.Add(version);
-            Controls.Add(llRepository);
-            version.BringToFront();
-            llRepository.BringToFront();
+            var subtitle = new Label
+            {
+                Name = "labForkSubtitle",
+                Text = "Unofficial fork of PrePoMax",
+                ForeColor = Color.FromArgb(18, 36, 57),
+                Font = new Font("Segoe UI", 9.75F),
+                Bounds = new Rectangle(X(14), title.Bottom, X(244), Y(22)),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+            var repository = new LinkLabel
+            {
+                Name = "llRepository",
+                Text = Globals.ForkRepository,
+                Font = subtitle.Font,
+                LinkColor = Color.FromArgb(8, 32, 70),
+                ActiveLinkColor = Color.Black,
+                Bounds = new Rectangle(X(260), subtitle.Top, X(326), subtitle.Height),
+                TextAlign = ContentAlignment.MiddleRight,
+                TabIndex = 13
+            };
+            repository.LinkClicked += (_, _) => OpenProject(Globals.ForkRepository);
+            _forkHeader.Controls.AddRange([title, subtitle, repository, gap]);
+            Controls.Add(original);
+            Controls.Add(_forkHeader);
         }
     }
 }

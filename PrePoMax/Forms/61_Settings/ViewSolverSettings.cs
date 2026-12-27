@@ -135,8 +135,18 @@ namespace PrePoMax.Settings
             set { _solverSettings.AbaqusExe = value; }
         }
         //
+        [Category("OpenRadioss"), Id(0, 6)]
+        [OrderedDisplayName(0, 10, "Solver source")]
+        [Description("Use the bundled OpenCourant solver or select an external Starter executable.")]
+        [RefreshProperties(RefreshProperties.All)]
+        public bool RadiossBundled
+        {
+            get => _solverSettings.RadiossBundled;
+            set { _solverSettings.RadiossBundled = value; UpdateRadiossMode(); }
+        }
+
         [CategoryAttribute("OpenRadioss")]
-        [OrderedDisplayName(0, 10, "Starter executable")]
+        [OrderedDisplayName(1, 10, "Starter executable")]
         [DescriptionAttribute("Select starter_win64.exe (DP) or starter_win64_sp.exe (SP) in the OpenRadioss exec folder.")]
         [EditorAttribute(typeof(System.Windows.Forms.Design.FileNameEditor), typeof(UITypeEditor))]
         [Id(1, 6)]
@@ -147,7 +157,7 @@ namespace PrePoMax.Settings
         }
 
         [Category("OpenRadioss"), Id(2, 6)]
-        [OrderedDisplayName(1, 10, "Parallel mode")]
+        [OrderedDisplayName(2, 10, "Parallel mode")]
         [Description("MPI uses separate processes. SMP uses threads in one process.")]
         [RefreshProperties(RefreshProperties.All)]
         public bool RadiossSmp
@@ -157,7 +167,7 @@ namespace PrePoMax.Settings
         }
 
         [Category("OpenRadioss"), Id(3, 6)]
-        [OrderedDisplayName(2, 10, "MPI processes")]
+        [OrderedDisplayName(3, 10, "MPI processes")]
         [Description("The default is one MPI process per physical core.")]
         public int RadiossProcesses
         {
@@ -166,7 +176,7 @@ namespace PrePoMax.Settings
         }
 
         [Category("OpenRadioss"), Id(4, 6)]
-        [OrderedDisplayName(3, 10, "CPU threads")]
+        [OrderedDisplayName(4, 10, "CPU threads")]
         public int RadiossThreads
         {
             get => _solverSettings.RadiossCount;
@@ -175,6 +185,7 @@ namespace PrePoMax.Settings
 
         private void UpdateRadiossMode()
         {
+            _dctd.GetProperty(nameof(RadiossExe)).SetIsBrowsable(!RadiossBundled);
             _dctd.GetProperty(nameof(RadiossProcesses)).SetIsBrowsable(!RadiossSmp);
             _dctd.GetProperty(nameof(RadiossThreads)).SetIsBrowsable(RadiossSmp);
         }
@@ -198,6 +209,7 @@ namespace PrePoMax.Settings
             _dctd = ProviderInstaller.Install(this);
             _dctd.RenameBooleanPropertyToYesNo(nameof(UsePmxFolderAsWorkDirectory));
             _dctd.RenameBooleanPropertyToYesNo(nameof(BinaryResultsFile));
+            _dctd.RenameBooleanProperty(nameof(RadiossBundled), UiText.Get("Built-in"), UiText.Get("External"));
             _dctd.RenameBooleanProperty(nameof(RadiossSmp), "SMP", "MPI");
             UpdateRadiossMode();
         }

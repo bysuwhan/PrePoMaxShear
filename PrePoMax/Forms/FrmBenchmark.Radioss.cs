@@ -23,7 +23,7 @@ namespace PrePoMax
         private readonly int logical = Environment.ProcessorCount;
         private readonly Label description = new() { Dock = DockStyle.Fill };
         private readonly Button defaults = new() { Text = Get("Default combinations"), AutoSize = true };
-        private bool MpiAvailable => RadiossParallel.FindMpi() != null && File.Exists(Job.Starter) &&
+        private bool MpiAvailable => RadiossParallel.FindMpi(Job.Starter) != null && File.Exists(Job.Starter) &&
             File.Exists(AnalysisJob.RadiossEnginePath(Job.Starter, true));
         private readonly Button apply = new() { Text = Get("Apply"), AutoSize = true, Enabled = false };
         private readonly Button run = new() { Text = Get("Run"), AutoSize = true };

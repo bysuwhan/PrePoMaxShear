@@ -17,6 +17,42 @@ Write-Output "Benchmark defaults passed: $cases"
 
 $settings = [PrePoMax.SolverSettings]::new()
 $solverView = [PrePoMax.Settings.ViewSolverSettings]::new($settings)
+if (!$solverView.RadiossBundled -or $settings.RadiossExe -notlike '*\Solver\OpenCourant\exec\starter_win64.exe') {
+    throw 'Expected the bundled solver by default'
+}
+$bundle = "$root\PrePoMax\bin\x64\Debug\Solver\OpenCourant"
+$external = "$bundle\exec\starter_win64_sp.exe"
+if ([CaeJob.RadiossParallel]::FindMpi($external) -ne "$bundle\extlib\intelOneAPI_runtime\win64\mpiexec.exe") {
+    throw 'Expected bundled MPI'
+}
+foreach ($builtIn in $false,$true,$false) {
+    $solverView.RadiossBundled = $builtIn
+    $props = [ComponentModel.TypeDescriptor]::GetProperties($solverView)
+    if ($props['RadiossExe'].IsBrowsable -eq $builtIn) { throw 'Starter visibility' }
+    if (!$builtIn -and !$assignedStarter) { $solverView.RadiossExe = $external; $assignedStarter = $true }
+    if (($settings.RadiossExe -eq $external) -eq $builtIn) { throw 'Starter selection' }
+}
+$settingsPath = Join-Path $env:TEMP ([guid]::NewGuid().ToString() + '.json')
+[PrePoMax.SettingsContainer]::OverrideFileName = $settingsPath
+try {
+    $container = [PrePoMax.SettingsContainer]::new()
+    $container.Solver.RadiossExe = $external
+    $container.Solver.RadiossBundled = $true
+    $container.SaveToFile($settingsPath)
+    $loaded = [PrePoMax.SettingsContainer]::new()
+    $loaded.LoadFromFile()
+    if (!$loaded.Solver.RadiossBundled) { throw 'Lost solver choice' }
+    $loaded.Solver.RadiossBundled = $false
+    if ($loaded.Solver.RadiossExe -ne $external) { throw 'Lost external path' }
+    $old = Get-Content $settingsPath -Raw | ConvertFrom-Json
+    $old.Solver.PSObject.Properties.Remove('radiossSource')
+    $old | ConvertTo-Json -Depth 60 | Set-Content $settingsPath
+    $loaded.LoadFromFile()
+    if ($loaded.Solver.RadiossBundled -or $loaded.Solver.RadiossExe -ne $external) { throw 'Legacy solver migration' }
+} finally { [PrePoMax.SettingsContainer]::OverrideFileName = $null }
+$solverView.Reset()
+if (!$solverView.RadiossBundled) { throw 'Expected built-in after reset' }
+Write-Output 'Bundled solver, MPI, external path and settings migration passed'
 foreach ($smp in $false,$true,$false) {
     $solverView.RadiossSmp = $smp
     $props = [ComponentModel.TypeDescriptor]::GetProperties($solverView)
@@ -40,15 +76,39 @@ foreach ($name in [Enum]::GetNames([vtkControl.Native.VtkNativeNavigation])) {
 }
 if ($ids[10001] -ne 'SetShiftZoom') { throw 'Missing Shift zoom command' }
 
-$splash = [PrePoMax.Forms.FrmSplash]::new()
-try {
-    $splash.ShowHelp = $true
-    $repo = $splash.Controls['llRepository']
-    $close = $splash.Controls['llClose']
-    if (!$repo.Text -or !$splash.Controls['labBaseVersion'].Text -or
-        !$splash.ClientRectangle.Contains($repo.Bounds) -or !$splash.ClientRectangle.Contains($close.Bounds) -or
-        $repo.Bounds.IntersectsWith($close.Bounds)) { throw 'Invalid splash layout' }
-} finally { $splash.Dispose() }
+foreach ($language in 'English','한국어') {
+    [CaeGlobals.UiText]::Initialize($language, [cultureinfo]::CurrentCulture)
+    $splash = [PrePoMax.Forms.FrmSplash]::new()
+    try {
+        $header = $splash.Controls['forkHeader']
+        $original = $splash.Controls['originalSplash']
+        $gap = $header.Controls['forkGap']
+        if ($header.BackColor.ToArgb() -ne $original.BackgroundImage.GetPixel(10,10).ToArgb() -or
+            $gap.Height -le 0 -or $gap.Bottom -ne $header.Height -or $gap.BackColor -ne [Drawing.Color]::White) {
+            throw 'Unexpected fork header color or spacing'
+        }
+        $repo = $header.Controls['llRepository']
+        $title = $header.Controls['labForkTitle']
+        $subtitle = $header.Controls['labForkSubtitle']
+        if ($title.Text -ne [PrePoMax.Globals]::ForkTitle -or $subtitle.Text -ne 'Unofficial fork of PrePoMax' -or
+            !$title.Font.Equals($original.Controls['labProgramName'].Font) -or $title.Bounds.IntersectsWith($subtitle.Bounds) -or
+            $repo.Text -ne [PrePoMax.Globals]::ForkRepository -or $repo.Bounds.IntersectsWith($title.Bounds) -or
+            $repo.Bounds.IntersectsWith($subtitle.Bounds) -or !$header.ClientRectangle.Contains($repo.Bounds) -or
+            $repo.PreferredWidth -gt $repo.Width -or $title.PreferredWidth -gt $title.Width) {
+            throw 'Invalid separate fork header'
+        }
+        foreach ($expanded in $false,$true) {
+            $splash.ShowHelp = $expanded
+            $splash.PerformLayout()
+            if ($original.Top -ne $header.Bottom -or $original.Bottom -ne $splash.ClientSize.Height -or
+                !$original.BackgroundImage -or $original.Controls['labProgramName'].Text -ne [PrePoMax.Globals]::ProgramName -or
+                $original.Controls['llHomePage'].Text -ne 'PrePoMax' -or $original.Controls['lSponsors'].Text -ne 'Sponsors' -or
+                $original.Controls['label1'].Text -ne 'Technology Contributors' -or $original.Controls['llClose'].Text -ne 'Close' -or
+                !$original.Controls['lHelp'].Text.Contains('CalculiX')) { throw 'Unexpected original splash content' }
+        }
+        Write-Output "Separate splash headers passed: $($title.Text) / $($original.Controls['labProgramName'].Text)"
+    } finally { $splash.Dispose() }
+}
 
 [CaeGlobals.UiText]::Initialize('한국어', [cultureinfo]::CurrentCulture)
 function Test-StepProperties($view) {
@@ -86,6 +146,7 @@ using System;
 using System.Runtime.InteropServices;
 public class GridSample {
     public bool AutoSize { get; set; }
+    [System.ComponentModel.Description("설명 문구를 선택해 복사합니다.")]
     public DayOfWeek Day { get; set; }
 }
 public static class GridMouse {
@@ -127,6 +188,35 @@ try {
             throw "Label double-click changed $property from $before to $($sample.$property)"
         }
     }
+    $help = $grid.Controls | Where-Object { $_.GetType().Name -eq 'HelpPane' }
+    $initialHelp = $help.Height
+    $initialGrid = $surface.Height
+    $start = $help.Top - 1
+    function Send-DividerMouse([int]$message, [int]$y) {
+        [void][GridMouse]::SendMessage($grid.Handle,$message,[int]($message -ne 0x202),($y -shl 16)+60)
+    }
+    Send-DividerMouse 0x201 $start
+    foreach ($delta in 40,20) {
+        Send-DividerMouse 0x200 ($start - $delta)
+        if ($help.Height -ne $initialHelp + $delta -or $surface.Height -ne $initialGrid - $delta) {
+            throw "Help did not resize during drag: $initialHelp -> $($help.Height), delta $delta"
+        }
+    }
+    Send-DividerMouse 0x202 ($start - 20)
+    if ($grid.Capture -or $help.Height -ne $initialHelp + 20) { throw 'Divider release changed height' }
+    Send-DividerMouse 0x201 ($help.Top - 1)
+    $grid.Capture = $false
+    Send-DividerMouse 0x200 $start
+    if ($help.Height -ne $initialHelp + 20) { throw 'Divider still moving after losing capture' }
+    'Live help resizing and capture release passed.'
+    $description = $help.Controls | ForEach-Object { $_.Controls } |
+        Where-Object { $_ -is [Windows.Forms.TextBox] -and $_.Text -like '설명 문구*' }
+    if (!$description.ReadOnly -or !$description.Visible) { throw 'Missing selectable help text' }
+    foreach ($action in @(@(0x201,1,1),@(0x200,1,65),@(0x202,0,65))) {
+        [void][GridMouse]::SendMessage($description.Handle,$action[0],$action[1],(5 -shl 16)+$action[2])
+    }
+    if ($description.SelectedText -notlike '설*') { throw 'Help text drag failed' }
+    [void]$surface.Focus()
     $category = $grid.SelectedGridItem.Parent
     $point = [IntPtr](([int]($height / 2) -shl 16) + 60)
     foreach ($expected in $false,$true) {

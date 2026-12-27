@@ -84,6 +84,7 @@ namespace UserControls
             gridView.ControlAdded += GridView_ControlAdded;
             foreach (Control control in gridView.Controls) AlignEditBoxTextOnChange(control as TextBox);
             _ = new ValueClickWindow(this);
+            EnableHelpSelection();
         }
         private void InitializeComponent()
         {
@@ -318,6 +319,7 @@ namespace UserControls
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == (Keys.Control | Keys.C) && CopyGridSelection()) return true;
             if (keyData == (Keys.Tab | Keys.Shift) && !_readOnly && !autocompleteMenu.Visible &&
                 SelectPreviousGridItem()) return true;
             //

@@ -40,7 +40,7 @@ namespace CaeJob
             if (_jobStatus == JobStatus.Running) throw new CaeException("OpenRadioss is already running.");
             _runPlan = plan ?? new RadiossParallel(1, NumCPUs);
             if (_runPlan.Processes < 1 || _runPlan.Threads < 1) throw new CaeException("OpenRadioss: invalid CPU count.");
-            if (!OnlyCheckModel && _runPlan.Processes > 1 && RadiossParallel.FindMpi() == null)
+            if (!OnlyCheckModel && _runPlan.Processes > 1 && RadiossParallel.FindMpi(Executable) == null)
                 throw new CaeException(UiText.Get("Intel MPI runtime not found."));
             _endTimeRadioss = endTime;
             _massScalingEnabled = (stepTarget ?? Radioss.TargetStep) > 0;
@@ -92,17 +92,18 @@ namespace CaeJob
                 RedirectStandardError = true
             };
             var env = start.Environment;
+            env["OPENCOURANT_PATH"] = root;
             env["OPENRADIOSS_PATH"] = root;
             env["RAD_CFG_PATH"] = Path.Combine(root, "hm_cfg_files");
             env["RAD_H3D_PATH"] = Path.Combine(root, "extlib", "h3d", "lib", "win64");
-            env["PATH"] = Path.Combine(root, "extlib", "hm_reader", "win64") + ";" +
+            env["PATH"] = Path.Combine(root, "extlib", "hm_reader", "win64") + ";" + env["RAD_H3D_PATH"] + ";" +
                           Path.Combine(root, "extlib", "intelOneAPI_runtime", "win64") + ";" + env["PATH"];
             env["OMP_NUM_THREADS"] = threads.ToString();
             env["KMP_STACKSIZE"] = "400m";
 
             if (processes > 1)
             {
-                string launcher = RadiossParallel.FindMpi();
+                string launcher = RadiossParallel.FindMpi(exe);
                 if (launcher == null) throw new CaeException(UiText.Get("Intel MPI runtime not found."));
                 start.FileName = launcher;
                 start.Arguments = $"-localonly -np {processes} \"{exe}\" " + arguments;

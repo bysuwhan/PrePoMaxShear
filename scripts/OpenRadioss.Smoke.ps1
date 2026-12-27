@@ -32,7 +32,8 @@ finally {
     $reader.Dispose()
 }
 
-if (!$Starter) { $Starter = [PrePoMax.SolverSettings]::new().RadiossExe }
+# The test host is pwsh, so resolve the app directory from lib.
+if (!$Starter) { $Starter = Join-Path (Split-Path $lib) 'Solver\OpenCourant\exec\starter_win64.exe' }
 if (!$Starter -or !(Test-Path -LiteralPath $Starter)) { throw 'Supply -Starter with the path to starter_win64.exe.' }
 $directory = (New-Item -ItemType Directory -Force -Path $Output).FullName
 $job = [CaeJob.AnalysisJob]::new('Shear', $Starter, '', $directory)

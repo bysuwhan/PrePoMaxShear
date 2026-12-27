@@ -630,6 +630,7 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
   </ItemGroup>
+  <Import Project="Build\OpenCourant.targets" />
   <Import Project="Build\PythonApiHelp.targets" />
   <Import Project="Build\ReadyToRun.targets" />
   <!-- PrePoMax.dll sits in lib with the assemblies it references. The apphost PrePoMax.exe in the output folder starts

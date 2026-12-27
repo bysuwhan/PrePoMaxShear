@@ -5,7 +5,7 @@
 - 공통 코드에는 필요한 호출과 분기만 둔다. 전용 로직은 별도 클래스 또는 기존 형식의 *.Radioss.cs, *.OR.cs 등 partial 파일에 둔다. 파일 전체 재포맷은 피한다.
 - WinForms 디자이너 생성 파일의 포크 전용 수정은 피하고 초기화 후 확장한다. 번역은 UiText, UiTranslation 및 ko.txt를 활용한다.
 - VTK 탐색 명령은 C#과 C++에서 동일한 번호를 사용한다. 포크 명령은 10001부터 할당하고 중복을 확인한다. PMX 저장 형식에 이 번호 규칙을 적용하지 않는다. 기존 PmxKey와 PmxType을 보존하고 원본에서 새로 추가한 키와 겹치는지 확인한다.
-- 병합 후 저장소 루트에서 다음 검사를 수행한다. 솔버 테스트에는 로컬 SHEAR_SIM 예제 및 OpenRadioss 설치가 필요하다. MCP 테스트에는 준비된 Python 런타임과 Debug 설정 파일이 필요하다.
+- 병합 후 저장소 루트에서 다음 검사를 수행한다. 솔버 테스트에는 로컬 SHEAR_SIM 예제와 내장 또는 외부 솔버가 필요하다. MCP 테스트에는 준비된 Python 런타임과 Debug 설정 파일이 필요하다.
 
 ```powershell
 dotnet build PrePoMax.sln -p:Platform=x64 -c Debug
@@ -14,11 +14,19 @@ pwsh -NoProfile -File scripts/OpenRadioss.Smoke.ps1 -Output (Join-Path $env:TEMP
 uv run --no-project scripts/OpenRadioss.Mcp.py
 ```
 
+## OpenCourant Win64 번들
+
+설정 → 솔버 → OpenRadioss → 솔버 선택에서 내장 또는 외부를 선택한다. 내장은 Solver\OpenCourant\exec\starter_win64.exe와 같은 패키지의 Intel MPI를 쓴다. 외부는 기존 Starter 경로를 보존하며, 해석 작업에서 별도로 지정한 실행 파일이 있으면 그 경로가 우선한다.
+
+Debug와 Release 빌드는 PrePoMax/Build/OpenCourant.targets에 고정한 공식 OpenCourant_win64.zip을 PrePoMax/obj/OpenCourant/<태그>에 캐시하고 SHA-256을 검증한 뒤 Solver 아래에 푼다. 오프라인에서는 같은 위치에 ZIP을 미리 두면 된다. 외부 전용으로 빌드하려면 -p:BundleOpenCourant=false를 사용하고 설정에서 외부를 선택한다.
+
+배포된 앱은 종료 후 Solver\OpenCourant 폴더 전체를 새 Win64 패키지로 교체한다. exec, extlib, hm_cfg_files와 라이선스 파일을 함께 유지한다. 다음 빌드부터 새 버전을 배포하려면 targets의 OpenCourantTag와 OpenCourantHash를 갱신하고 해당 태그의 LICENSE.md를 확인한다. 깨끗한 출력 폴더에 빌드하고 scripts/OpenRadioss.Smoke.ps1 -Benchmark -Mpi로 호환성을 확인한다.
+
 ## OpenRadioss 벤치마크
 
 활성화된 동적 해석 (OpenRadioss) 스텝이 하나인 모델에서 **도구 → 벤치마크**를 연다. 입력값은 쉼표로 구분한다. 예를 들어 `6, 6×1`은 SMP 6스레드와 MPI 6프로세스를 비교한다. 왼쪽은 프로세스 수, 오른쪽은 프로세스당 스레드 수다. 속도 향상은 첫 조합의 초당 증분 수를 기준으로 계산한다.
 
-MPI는 같은 PC에서 Intel MPI와 `engine_win64_impi.exe`로 실행한다. Intel MPI가 설치되어 있지 않으면 다음 명령으로 앱 전용 런타임을 설치할 수 있다.
+MPI는 같은 PC에서 Intel MPI와 `engine_win64_impi.exe`로 실행한다. 외부 솔버에 Intel MPI가 포함되어 있지 않으면 다음 명령으로 앱 전용 런타임을 설치할 수 있다.
 
 ```powershell
 uv pip install --target "$env:LOCALAPPDATA/PrePoMax_OR/IntelMPI" --no-deps impi-rt==2021.20.0
