@@ -17,6 +17,9 @@ namespace PrePoMax
         internal string[] PmxBlockers()
         {
             var reasons = new List<string>();
+            // The standard reader cannot deserialize a fork-only command, including a pending redo.
+            if (_commands?.Commands?.Any(command => command is Commands.CReloadGeometry) == true)
+                reasons.Add(Get("Reload geometry"));
             if (_model?.StepCollection != null)
                 foreach (var step in _model.StepCollection.StepsList.OfType<DynamicStep>())
                 {

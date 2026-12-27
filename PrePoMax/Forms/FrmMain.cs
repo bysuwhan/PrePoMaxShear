@@ -452,6 +452,7 @@ namespace PrePoMax
                 // Controller
                 _controller = new Controller(this);
                 UiText.Initialize(_controller.Settings.General.Language, Globals.SystemUICulture);
+                InitializeReloadGeometryMenu();
                 UiTranslation.Apply(this);
                 tsslState.Text = UiText.Get(_stateText);
                 UiTranslation.Apply(_cmsViewport);
@@ -2446,6 +2447,7 @@ namespace PrePoMax
                     // File menu
                     foreach (ToolStripItem item in tsmiFile.DropDownItems) item.Enabled = true;
                     tsmiImportFile.Enabled = _controller.ModelInitialized;
+                    if (_reloadGeometry != null) _reloadGeometry.Enabled = tsmiImportFile.Enabled;
                     // Tools menu
                     tsmiParameters.Enabled = true;
                     tsmiQuery.Enabled = true;

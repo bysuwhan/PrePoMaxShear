@@ -5266,6 +5266,9 @@ namespace UserControls
                     SetNodeImage(node, "Unactive.ico");
                 }
                 //
+                cltv.SetRegionWarning(node, !item.Valid && (item is IMultiRegion || item is IMasterSlaveMultiRegion ||
+                    item is FeNodeSet || item is FeElementSet || item is FeSurface || item is MeshSetupItem ||
+                    item is BoundaryCondition || item is Load || item is Constraint));
                 if (!item.Valid)
                 {
                     cltv.SetNodeForeColor(node, cltv.HighlightForeErrorColor);

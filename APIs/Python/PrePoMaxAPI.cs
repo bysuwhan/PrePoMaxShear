@@ -189,6 +189,13 @@ namespace APIs.Python
             _documentService.ImportFile(fileName, onlyMaterials);
         }
 
+        [PythonAPI("Replace matching geometry from STEP, STP or STL. Remesh and check invalid regions before solving.",
+                   Arguments = "file_name: str", Returns = "None")]
+        public void reload_geometry(object file_name)
+        {
+            _documentService.ReloadGeometry(PythonValueConverter.ToText(file_name, "file_name", false));
+        }
+
         [PythonAPI("Current project format, PMX or PMXOR.", Returns = "str")]
         public string project_mode => _modelGateway.ProjectMode;
 

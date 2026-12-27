@@ -119,6 +119,12 @@ namespace APIs.Python.Model
             //
             _modelGateway.ImportFile(fullFileName, onlyMaterials);
         }
+        public void ReloadGeometry(string fileName)
+        {
+            EnsureCommandsAvailable();
+            _modelGateway.ReloadGeometry(ResolveExistingFileName(fileName, "file_name"));
+        }
+
         public void SaveToPmx(string fileName)
         {
             string fullFileName = ResolveOutputFileName(fileName, "file_name");

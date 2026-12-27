@@ -139,6 +139,31 @@ if ($langValues -notcontains [CaeGlobals.UiText]::ChineseSimplified) { throw 'Mi
 Write-Output 'ja and zh-CN localization checks passed'
 
 [CaeGlobals.UiText]::Initialize('한국어', [cultureinfo]::CurrentCulture)
+if ([CaeGlobals.UiText]::Get('Reload Geometry...') -ne '모델링 다시 불러오기...') { throw 'Missing reload label' }
+$warningTree = [UserControls.ModelTree]::new()
+$warningNodes = [UserControls.CodersLabTreeView]::new()
+try {
+    $warningModel = [CaeModel.FeModel]::new('Test', $null, $false, $null)
+    $warningStep = [CaeModel.StaticStep]::new('Step', $false)
+    $warningModel.StepCollection.AddStep($warningStep, $false)
+    $fixed = [CaeModel.FixedBC]::new('Fixed', 'LostFace', 'SurfaceName', $false)
+    $warningStep.BoundaryConditions.Add($fixed.Name, $fixed)
+    $parent = $warningNodes.Nodes.Add('BCs')
+    $child = $parent.Nodes.Add($fixed.Name)
+    $child.Tag = $fixed
+    $status = [UserControls.ModelTree].GetMethod('SetNodeStatus', [Reflection.BindingFlags]'Instance,NonPublic')
+    $changed = [Collections.Generic.List[Tuple[CaeGlobals.NamedClass,string]]]::new()
+    [void]$warningModel.CheckValidity($changed)
+    $status.Invoke($warningTree, @($child))
+    if ($fixed.Valid -or $child.BackColor -ne [Drawing.Color]::Yellow) { throw 'Missing fixed BC warning' }
+    $fixed.RegionType = 'NodeSetName'
+    $fixed.RegionName = 'Repaired'
+    $warningModel.Mesh.NodeSets.Add('Repaired', [CaeMesh.FeNodeSet]::new('Repaired', [int[]]@(1)))
+    [void]$warningModel.CheckValidity($changed)
+    $status.Invoke($warningTree, @($child))
+    if (!$fixed.Valid -or $child.BackColor -eq [Drawing.Color]::Yellow) { throw 'Fixed BC warning not cleared' }
+} finally { $warningNodes.Dispose(); $warningTree.Dispose() }
+Write-Output 'Missing face highlights the fixed BC and repair clears the warning'
 $selectionController = [Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject([PrePoMax.Controller])
 $selectionController.Selection = [CaeGlobals.Selection]::new()
 $picker = [PrePoMax.FrmSelectItemSet]::new($selectionController)

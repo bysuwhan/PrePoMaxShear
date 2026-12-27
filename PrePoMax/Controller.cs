@@ -15432,7 +15432,11 @@ namespace PrePoMax
                 performance.Drawing = phaseWatch.Elapsed.TotalSeconds;
                 //
                 phaseWatch.Restart();
-                if (renumbered) UpdateGeometryBasedItems(false, true);
+                if (renumbered)
+                {
+                    ResolveReloadedRegions();
+                    UpdateGeometryBasedItems(false, true);
+                }
                 FeModelUpdate(UpdateType.Check | UpdateType.RedrawSymbols);
                 _form.RegenerateTree(true);
                 _form.SetStableTreeExpandCollapseState(treeState);
@@ -19308,6 +19312,7 @@ namespace PrePoMax
             {
                 _selection = surface.CreationData.DeepCopy(true, false);
                 surface.FaceIds = GetSelectionIds();
+                if (surface.FaceIds.Length == 0) surface.Valid = false;
                 _selection.Clear();
                 // Update parent creation ids to detect changes in function: StepCollection.MultiRegionChanged
                 if (updateParents)

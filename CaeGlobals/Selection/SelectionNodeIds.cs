@@ -23,6 +23,8 @@ namespace CaeGlobals
         [PmxKey(0)] private bool _selectAll;                                //ISerializable
         [PmxKey(1)] private int[] _itemIds;                                 //ISerializable
         [PmxKey(2)] private bool _isGeometryBased;                          //ISerializable
+        // Corresponding entities on the reloaded geometry, independent of mesh numbering.
+        [PmxKey(100)] public int[] ReloadGeometryIds;
         [PmxKey(3)] private GeometrySelectModeEnum _geometrySelectMode;     //ISerializable
 
 

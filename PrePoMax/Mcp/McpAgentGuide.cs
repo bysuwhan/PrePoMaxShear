@@ -22,6 +22,9 @@ namespace PrePoMax.Mcp
         // Variables                                                                                                                
         public const string Text = @"# Driving a PrePoMax session
 
+Use pmx.reload_geometry(file_name) for a revised STEP/STP/STL with the same parts.
+Remesh the replaced parts and check invalid regions before solving.
+
 You are working in the PrePoMax session the user has open. The model changes in their viewport and
 their model tree while you work, and every change you make is recorded as the command they would
 have produced by hand. Treat it as their model: read it before you change it.

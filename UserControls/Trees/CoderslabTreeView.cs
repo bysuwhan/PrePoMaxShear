@@ -148,7 +148,7 @@ namespace UserControls
 	/// The TreeView control is a regular treeview with multi-selection capability.
 	/// </summary>
 	[ToolboxItem(true)]
-	public class CodersLabTreeView : TreeView
+	public partial class CodersLabTreeView : TreeView
 	{
         #region Matej
         private const int TVM_SETEXTENDEDSTYLE = 0x1100 + 44;
