@@ -3,22 +3,28 @@ using System.IO;
 
 namespace CaeGlobals
 {
+    [AttributeUsage(AttributeTargets.Field)]
+    public sealed class PmxOrOnlyAttribute : Attribute { }
+
     public static class ProjectFile
     {
+        public const string Standard = ".pmx";
         public const string Extension = ".pmxor";
-        public const string SaveError = "Save PrePoMax OR projects with the .pmxor extension. Original .pmx files are read-only.";
+        public const string SaveError = "Use a .pmx or .pmxor project file.";
 
-        public static bool IsWritableProject(string path) =>
-            string.Equals(Path.GetExtension(path), Extension, StringComparison.OrdinalIgnoreCase);
+        public static bool Matches(string path, string extension) =>
+            string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase);
 
-        public static bool IsProject(string path) =>
-            IsWritableProject(path) || string.Equals(Path.GetExtension(path), ".pmx", StringComparison.OrdinalIgnoreCase);
+        public static bool IsProject(string path) => Matches(path, Extension) || Matches(path, Standard);
 
-        public static string SavePath(string path)
+        public static string SavePath(string path, string extension = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            if (!Path.HasExtension(path)) path = Path.ChangeExtension(path, Extension);
-            if (!IsWritableProject(path)) throw new CaeException(UiText.Get(SaveError));
+            // CLI validation runs before the model and scripts determine the mode.
+            if (!Path.HasExtension(path)) return extension == null ? path : Path.ChangeExtension(path, extension);
+            if (!IsProject(path)) throw new CaeException(UiText.Get(SaveError));
+            if (extension != null && !Matches(path, extension))
+                throw new CaeException(UiText.Get("Required file extension") + ": " + extension);
             return path;
         }
     }

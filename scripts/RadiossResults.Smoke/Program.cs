@@ -42,6 +42,22 @@ static class ResultsSmoke
             Until(() => (bool)Member("_startupCompleted"));
             Console.WriteLine("Main initialized");
             var controller = form.Controller;
+            var pmx = (ToolStripMenuItem)Member("_pmxItem");
+            var fork = (ToolStripMenuItem)Member("_pmxorItem");
+            var mode = (ToolStripStatusLabel)Member("_modeLabel");
+            var units = (ToolStripStatusLabel)Member("tsslUnitSystem");
+            void CheckMode(bool or)
+            {
+                if (pmx.Checked == or || fork.Checked != or || mode.Text != (or ? "Mode: PMXOR" : "Mode: PMX") ||
+                    mode.Owner.Items.IndexOf(mode) != mode.Owner.Items.IndexOf(units) + 1 ||
+                    mode.BorderSides != ToolStripStatusLabelBorderSides.Left)
+                    throw new Exception("Project mode status or menu");
+            }
+            CheckMode(false);
+            fork.PerformClick();
+            CheckMode(true);
+            pmx.PerformClick();
+            CheckMode(false);
             var jobName = Path.GetFileName(path)[..^4];
             var job = new CaeJob.AnalysisJob(jobName, "starter_win64.exe", "", Path.GetDirectoryName(path))
                 { FEMSolver = CaeJob.FEMSolverEnum.OpenRadioss };
@@ -50,6 +66,23 @@ static class ResultsSmoke
             typeof(FrmMain).GetMethod("ShowRadiossAnimation",flags).Invoke(form,
                 new object[]{Path.GetDirectoryName(path),Path.GetFileName(path)[..^4],null});
             Until(() => !form.IsStateOpening() && controller.CurrentResult?.Radioss != null);
+            CheckMode(true);
+            string blocked = null;
+            using (var closeDialog = new System.Windows.Forms.Timer { Interval = 100 })
+            {
+                closeDialog.Tick += (_, _) =>
+                {
+                    var modal = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.Modal);
+                    if (modal == null) return;
+                    blocked = modal.Controls.OfType<TextBox>().FirstOrDefault()?.Text;
+                    modal.Close();
+                };
+                closeDialog.Start();
+                pmx.PerformClick();
+            }
+            if (blocked == null || !blocked.Contains(jobName)) throw new Exception("Missing blocker");
+            CheckMode(true);
+            Console.WriteLine("Project mode menu, status and blocked conversion passed");
             var result = controller.CurrentResult;
             if (result.UnitSystem.UnitSystemType != UnitSystemType.MM_TON_S_C) throw new Exception("Starter units");
             Console.WriteLine($"{controller.CurrentView} {controller.CurrentFieldData.Name} scale={controller.GetScale()}");

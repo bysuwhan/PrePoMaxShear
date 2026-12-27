@@ -219,6 +219,7 @@ namespace PrePoMax
             SwitchResultView(next);
             if (_activeView != next) return;
             _book.Views.Remove(removed);
+            _controller.ModelChanged = true;
             RefreshViewList();
         }
 
@@ -401,6 +402,7 @@ namespace PrePoMax
                 target.Component = _controller.CurrentFieldData.Component;
             }
             ApplyResultView(target, requestedIncrement);
+            _controller.CheckProjectMode();
         });
 
         private void FollowResultStep(int id, int increment)

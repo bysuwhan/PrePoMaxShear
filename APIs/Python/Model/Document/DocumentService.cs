@@ -124,7 +124,7 @@ namespace APIs.Python.Model
             string fullFileName = ResolveOutputFileName(fileName, "file_name");
             //
             EnsureCommandsAvailable();
-            _modelGateway.SaveToPmx(ProjectFile.SavePath(fullFileName));
+            _modelGateway.SaveToPmx(fullFileName);
         }
         public void ExportToCalculix(string fileName)
         {

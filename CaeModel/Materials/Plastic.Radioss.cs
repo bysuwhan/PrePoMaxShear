@@ -14,10 +14,10 @@ namespace CaeModel
 {
     public partial class Plastic
     {
-        [PmxKey(2)] private bool _rtcl;
-        [PmxKey(3)] private double _epsCal;
+        [PmxOrOnly, PmxKey(2)] private bool _rtcl;
+        [PmxOrOnly, PmxKey(3)] private double _epsCal;
 
-        [PmxKey(4)] private double _combinedHardening;
+        [PmxOrOnly, PmxKey(4)] private double _combinedHardening;
 
         public const double DefaultCombinedHardening = 0.5;
         public double CombinedHardening

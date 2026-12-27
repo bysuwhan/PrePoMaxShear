@@ -29,6 +29,7 @@ namespace CaeGlobals
         private readonly Type _type;
         private readonly byte[] _typeReference;
         private readonly PmxMember[] _members;
+        private readonly PmxMember[] _standardMembers;
         private readonly Dictionary<int, PmxMember> _memberByKey;
         private readonly MethodInfo[] _onSerializing;
         private readonly MethodInfo[] _onSerialized;
@@ -65,6 +66,9 @@ namespace CaeGlobals
                 AddCallbacks(level, onSerializing, onSerialized, onDeserializing, onDeserialized);
             }
             _members = members.ToArray();
+            // Exclude fork fields before assigning object reference IDs, including in command history.
+            int removed = members.RemoveAll(m => m.Field.IsDefined(typeof(PmxOrOnlyAttribute), false));
+            _standardMembers = removed == 0 ? _members : members.ToArray();
             foreach (var member in _members) _memberByKey.Add(member.CombinedKey, member);
             _onSerializing = onSerializing.ToArray();
             _onSerialized = onSerialized.ToArray();
@@ -190,8 +194,9 @@ namespace CaeGlobals
         public void WriteBody(ref MessagePackWriter writer, object value, PmxWriteContext context)
         {
             Invoke(_onSerializing, value, context.StreamingContext);
-            writer.WriteMapHeader(_members.Length);
-            foreach (var member in _members)
+            var stored = context.StandardProject ? _standardMembers : _members;
+            writer.WriteMapHeader(stored.Length);
+            foreach (var member in stored)
             {
                 writer.Write(member.CombinedKey);
                 member.Write(ref writer, value, context);

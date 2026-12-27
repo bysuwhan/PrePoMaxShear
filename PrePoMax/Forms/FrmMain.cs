@@ -493,6 +493,7 @@ namespace PrePoMax
                 _modelTree.DuplicateEvent += ModelTree_DuplicateEvent;
                 ConfigureRadiossResults();
                 ConfigureResultViews();
+                ConfigureProjectMode();
                 tsmiTools.DropDownItems.Insert(1, new ToolStripMenuItem(UiText.Get("Benchmark"), null, (_, _) =>
                 {
                     using var dialog = new FrmBenchmark(_controller);
@@ -13176,16 +13177,18 @@ namespace PrePoMax
             {
                 using (SaveFileDialog saveFileDialog = new SaveFileDialog())
                 {
-                    saveFileDialog.Filter = "PrePoMax OR Project (*.pmxor)|*.pmxor";
-                    saveFileDialog.DefaultExt = "pmxor";
+                    string extension = _controller.ProjectExtension;
+                    saveFileDialog.Filter = extension == ProjectFile.Standard
+                        ? "PrePoMax (*.pmx)|*.pmx" : "PrePoMax OR (*.pmxor)|*.pmxor";
+                    saveFileDialog.DefaultExt = extension.Substring(1);
                     saveFileDialog.AddExtension = true;
                     saveFileDialog.FileName = Path.ChangeExtension(Path.GetFileName(_controller.OpenedFileName),
-                                                                   ProjectFile.Extension);
+                                                                   extension);
                     saveFileDialog.FileOk += (sender, args) =>
                     {
-                        if (ProjectFile.IsWritableProject(saveFileDialog.FileName)) return;
+                        if (ProjectFile.Matches(saveFileDialog.FileName, extension)) return;
                         args.Cancel = true;
-                        MessageBoxes.ShowWarning(UiText.Get(ProjectFile.SaveError));
+                        MessageBoxes.ShowWarning(UiText.Get("Required file extension") + ": " + extension);
                     };
                     //
                     saveFileDialog.OverwritePrompt = true;

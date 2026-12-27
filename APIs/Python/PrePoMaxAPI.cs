@@ -189,7 +189,17 @@ namespace APIs.Python
             _documentService.ImportFile(fileName, onlyMaterials);
         }
 
-        [PythonAPI("Saves the model to a .pmxor file using command history.", Arguments = "file_name: str",
+        [PythonAPI("Current project format, PMX or PMXOR.", Returns = "str")]
+        public string project_mode => _modelGateway.ProjectMode;
+
+        [PythonAPI("List items preventing a switch to PMX.", Returns = "list[str]")]
+        public string[] pmx_blockers() => _modelGateway.PmxBlockers();
+
+        [PythonAPI("Select PMX or PMXOR. PMX requires an empty blocker list.", Arguments = "mode: str", Returns = "None")]
+        public void set_project_mode(object mode) =>
+            _modelGateway.SetProjectMode(PythonValueConverter.ToText(mode, "mode", false));
+
+        [PythonAPI("Save using the current project mode. Omit the extension to use .pmx or .pmxor automatically.", Arguments = "file_name: str",
                    Returns = "None")]
         public void save(object file_name)
         {

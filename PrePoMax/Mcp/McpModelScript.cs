@@ -162,6 +162,8 @@ namespace PrePoMax.Mcp
             "        if value(material, 'rtcl', name + '.rtcl'):\n" +
             "            model['rtcl_materials'][name] = {'epscal': value(material, 'epscal', name + '.epscal')}\n" +
             "    model['jobs'] = read_jobs()\n" +
+            "    model['project_mode'] = pmx.project_mode\n" +
+            "    model['pmx_blockers'] = list(pmx.pmx_blockers())\n" +
             "    model['radioss'] = value(pmx.radioss, 'settings', 'radioss.settings')\n" +
             "    try:\n" +
             "        model['result_views'] = pmx.result_views.list()\n" +

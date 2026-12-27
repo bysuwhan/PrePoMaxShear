@@ -122,6 +122,8 @@ Export is optional. It writes both RAD files without running. Use `run_job` and 
 the run folder. Open the last frame with pmx.jobs.open_results('Shear') or a specific frame
 with pmx.results.open(path_to_A001). Use pmx.result_views.list(), duplicate(suffix), select(name),
 rename(suffix), synchronize_time(enabled) and delete() to manage the selected view.
+Check pmx.project_mode and pmx.pmx_blockers(). Use pmx.set_project_mode('PMX') or 'PMXOR'.
+Omit the extension in pmx.save(path) to follow the current mode.
 Use pmx.radioss.settings to check defaults. Configure bundled SP (default) or DP and CPU plans via
 pmx.radioss.configure(source='bundled', precision='SP', mode='MPI', count=4), or pass executable
 for an external Starter. For a dedicated step use pmx.radioss.benchmark('Shear', plans='1,2,2x1'),

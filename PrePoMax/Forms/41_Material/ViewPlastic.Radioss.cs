@@ -16,10 +16,10 @@ namespace PrePoMax
 {
     public partial class ViewPlastic
     {
-        [PmxKey(2)] private bool _rtcl;
-        [PmxKey(3)] private double _epsCal;
+        [PmxOrOnly, PmxKey(2)] private bool _rtcl;
+        [PmxOrOnly, PmxKey(3)] private double _epsCal;
 
-        [PmxKey(4)] private double _combinedHardening;
+        [PmxOrOnly, PmxKey(4)] private double _combinedHardening;
 
         [Category("OpenRadioss")]
         [DisplayName("Combined hardening (C_hard)")]

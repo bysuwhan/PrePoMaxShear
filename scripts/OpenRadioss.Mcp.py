@@ -21,6 +21,11 @@ def exercise(session):
         result = endpoint.json_tool("run_python", {"source": source, "timeout": 160})
         assert not result.get("failed") and not result.get("running"), result
 
+    plain = Path(session.directory) / "Plain.pmx"
+    run("assert pmx.project_mode == 'PMX' and not list(pmx.pmx_blockers())")
+    run("pmx.set_project_mode('PMXOR')\nassert pmx.project_mode == 'PMXOR'")
+    endpoint.failing_python(f"pmx.save({str(plain)!r})")
+    run("pmx.set_project_mode('PMX')\nassert pmx.project_mode == 'PMX'")
     run("""
 cfg = pmx.radioss.settings
 assert cfg['source'] == 'bundled' and cfg['precision'] == 'SP', cfg
@@ -35,6 +40,7 @@ pmx.view.set_navigation(invert_zoom=not original[0], shift_zoom=not original[1])
 assert pmx.view.invert_zoom != original[0] and pmx.view.shift_zoom != original[1]
 pmx.view.set_navigation(*original)
 pmx.model.materials.add('TestSteel', [pmx.create.plastic([[250,0,0],[300,0.1,0]], hardening="Combined", c_hard=0.65, rtcl=True, epscal=0.71)])
+assert pmx.project_mode == 'PMXOR'
 step = pmx.model.steps.add_dynamic('TestStep', open_radioss=True, output_intervals=8)
 assert step.get_value('open_radioss') and step.get_value('solution_procedure') == 'ExplicitExplicit'
 assert step.get_value('output_mode') == 'EqualIntervals'
@@ -64,6 +70,10 @@ assert pmx.jobs['Shear'].executable.endswith('starter_win64_sp.exe')
         assert member in [x["name"] for x in api["members"]]
     endpoint.failing_python("pmx.jobs.replace('Shear', idel=9)")
     model = endpoint.json_tool("read_model")
+    assert model["project_mode"] == "PMXOR"
+    for item in ("TestSteel", "TestStep", "Shear"):
+        assert any(item in line for line in model["pmx_blockers"]), model["pmx_blockers"]
+    endpoint.failing_python("pmx.set_project_mode('PMX')")
     assert model["radioss"]["precision"] == "SP" and not model["result_views"]["views"]
     assert model["jobs"][0]["epscal"] == 0.8 and model["jobs"][0]["idel"] == 2
     assert model["rtcl_materials"]["TestSteel"]["epscal"] == 0.71
@@ -94,6 +104,11 @@ assert pmx.jobs['Shear'].executable.endswith('starter_win64_sp.exe')
     fixture = ROOT / "ref/mrs15_ori/SHEAR_SIM.pmx"
     deck = Path(session.directory) / "Short_0000.rad"
     run(f"pmx.open({str(fixture)!r}, discard_changes=True)")
+    run(f"assert pmx.project_mode == 'PMX'\npmx.save({str(plain.with_suffix(''))!r})")
+    with plain.open("rb") as stream:
+        assert stream.read(4) == b"PMX2"
+    run(f"pmx.open({str(plain)!r}, discard_changes=True)")
+    run("assert pmx.project_mode == 'PMX' and not list(pmx.pmx_blockers())")
     run(f"""
 pmx.model.steps.replace_dynamic('Step-1', time_period=0.0002, output_intervals=3)
 props = pmx.model.materials['S185'].get_properties()

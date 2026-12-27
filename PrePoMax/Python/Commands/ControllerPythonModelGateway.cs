@@ -136,6 +136,9 @@ namespace PrePoMax.Python
             if (model.Mesh != null) count += model.Mesh.Parts.Count;
             return count;
         }
+        public string ProjectMode => _controller.ProjectMode;
+        public string[] PmxBlockers() => _controller.PmxBlockers();
+        public void SetProjectMode(string mode) => _controller.ChangeProjectMode(mode);
         public void SaveToPmx(string fileName)
         {
             _controller.SaveToPmxCommand(fileName);

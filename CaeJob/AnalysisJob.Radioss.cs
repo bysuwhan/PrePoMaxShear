@@ -10,8 +10,8 @@ namespace CaeJob
 {
     public partial class AnalysisJob
     {
-        [PmxKey(24)] private RadiossOptions _radioss;
-        [PmxKey(25)] private string _radiossDirectory;
+        [PmxOrOnly, PmxKey(24)] private RadiossOptions _radioss;
+        [PmxOrOnly, PmxKey(25)] private string _radiossDirectory;
         [NonSerialized] private object _processLock;
 
         public RadiossOptions Radioss => _radioss ??= new RadiossOptions();

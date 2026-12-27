@@ -256,7 +256,15 @@ namespace PrePoMax
         {
             get { return _allResults != null && _allResults.ContainsComplexResults(); }
         }
-        public bool ModelChanged { get { return _modelChanged; } set { _modelChanged = value; } }
+        public bool ModelChanged
+        {
+            get { return _modelChanged; }
+            set
+            {
+                _modelChanged = value;
+                if (value) CheckProjectMode();
+            }
+        }
         public bool SavingFile { get { return _savingFile; } }
         public bool BatchRegenerationMode
         {
@@ -1080,7 +1088,7 @@ namespace PrePoMax
         }
         public void SaveToPmxCommand(string fileName)
         {
-            CSaveToPmx comm = new CSaveToPmx(ProjectFile.SavePath(fileName));
+            CSaveToPmx comm = new CSaveToPmx(ProjectSavePath(fileName));
             _commands.AddAndExecute(comm);
         }
         //
@@ -1144,6 +1152,7 @@ namespace PrePoMax
             _defaultMeshTypesDisabled = false;
             // Add and execute the clear command
             _commands.Clear();      // also calls _modelChanged - must be here
+            SetProjectMode(false);
             ClearCommand();         // also calls _modelChanged = false; calls SetNewModelProperties()
             // Annotations
             _annotations = new AnnotationContainer(this);
@@ -1199,6 +1208,8 @@ namespace PrePoMax
             _currentView = ViewGeometryModelResults.Geometry;
             //
             OpenedFileName = fileName;
+            if (parameters == null || !parameters.Contains(Globals.FromLastSave))
+                SetProjectMode(ProjectFile.Matches(fileName, ProjectFile.Extension));
             //
             PmxDocument document;
             string fileVersion;
@@ -1261,6 +1272,7 @@ namespace PrePoMax
                 MigrateRadiossFailure();
                 ResetUnfinishedJobStatuses();
             }
+            CheckProjectMode();
             // The first draw is prepared while the model is set up on the user interface thread
             if (_modelDrawPreparationRequested)
             {
@@ -1596,6 +1608,7 @@ namespace PrePoMax
             else regenerateType = RegenerateTypeEnum.PreProcess;
             //
             ExecuteCommandsFromLastSave(regenerateType, false);
+            CheckProjectMode();
             //
             _commands.OnEnableDisableUndoRedo();
             // Model changed
@@ -4417,11 +4430,13 @@ namespace PrePoMax
         // Save
         public string GetFileNameToSaveAs()
         {
+            CheckProjectMode();
             return _form.GetFileNameToSaveAs();
         }
         public void Save()
         {
-            if (ProjectFile.IsWritableProject(OpenedFileName))
+            CheckProjectMode();
+            if (ProjectFile.Matches(OpenedFileName, ProjectExtension))
             {
                 SaveToPmxCommand(OpenedFileName);
             }
@@ -4434,7 +4449,7 @@ namespace PrePoMax
         }
         public void SaveToPmx(string fileName)
         {
-            fileName = ProjectFile.SavePath(fileName);
+            fileName = ProjectSavePath(fileName);
             try
             {
                 _savingFile = true;
@@ -4455,7 +4470,7 @@ namespace PrePoMax
                 // The file keeps the mesh types, so a recognition left for its first reader is made before it is written
                 if (_meshTypesDetectionDeferred) DetectMeshTypes();
                 //
-                PmxContainer container = new PmxContainer(Globals.ProgramName, Globals.ForkFileVersion);
+                PmxContainer container = new PmxContainer(Globals.ProgramName, _pmxor ? Globals.ForkFileVersion : null);
                 int level = GetZstdLevel(compressionLevel);
                 if (_settings.General.SaveResultsInPmx) _form.SaveResultViews(container, level);
                 ResultsCollection allResults = _allResults;
@@ -4470,7 +4485,7 @@ namespace PrePoMax
                                                            sidePanelsState);
                     // The document holds the model without its mesh data and the results without their field data
                     PmxBufferWriter buffer = new PmxBufferWriter();
-                    new PmxObjectSerializer().WriteTo(buffer, document);
+                    new PmxObjectSerializer().WriteTo(buffer, document, standardProject: !_pmxor);
                     container.Add(_pmxDocumentChunkName, buffer.Buffer.AsMemory(0, buffer.Length), level);
                     // Reuse the same stream for the mesh and every result. Only the stored chunks need to survive.
                     using (MemoryStream stream = new MemoryStream())
@@ -5178,6 +5193,7 @@ namespace PrePoMax
             _commands.OnEnableDisableUndoRedo();
             //
             OpenedFileName = lastFileName;
+            CheckProjectMode();
             // Opening the saved file chooses its own view
             if (fromLastSave && (prevView != ViewGeometryModelResults.Results || ResultsInitialized))
                 CurrentView = prevView;
@@ -5199,6 +5215,7 @@ namespace PrePoMax
             string lastFileName = OpenedFileName;
             _commands.ExecuteAllCommands(showFileDialog, showMeshDialog, regenerateType);
             OpenedFileName = lastFileName;
+            CheckProjectMode();
             //
             Command command = _commands.GetLastExecutedCommand(regenerateType);
             //

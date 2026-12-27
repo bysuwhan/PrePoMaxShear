@@ -19,6 +19,7 @@ namespace CaeGlobals
     public sealed class PmxWriteContext
     {
         // Variables                                                                                                                
+        internal bool StandardProject { get; init; }
         public const sbyte ReferenceExtensionType = 1;
         private readonly Dictionary<object, int> _referenceIds;
         private readonly StreamingContext _streamingContext;

@@ -34,6 +34,9 @@ namespace APIs.Python
         void NewModel(ModelSpaceEnum modelSpace, UnitSystemType unitSystemType);
         void OpenFile(string fileName);
         void ImportFile(string fileName, bool onlyMaterials);
+        string ProjectMode { get; }
+        string[] PmxBlockers();
+        void SetProjectMode(string mode);
         void SaveToPmx(string fileName);
         void ExportToCalculix(string fileName);
         void ExportToAbaqus(string fileName);

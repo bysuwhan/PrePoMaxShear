@@ -43,7 +43,7 @@ namespace PrePoMax
                                                            "and spaces to pass more than one argument.")]
         public string ScriptArguments { get; set; }
         // Save
-        [Option("save", Required = false, HelpText = "The .pmxor file name to be saved after the script finishes. The save " +
+        [Option("save", Required = false, HelpText = "The .pmx or .pmxor file name to be saved after the script finishes. The save " +
                                                      "happens after the script is recorded, so the saved file can be " +
                                                      "regenerated. Can only be used for running a script.")]
         public string SaveFileName { get; set; }
@@ -100,7 +100,7 @@ namespace PrePoMax
                                                                                  "and by -g No with --rpc.")]
         public bool NoSettingsSave { get; set; }
         // Overwrite
-        [Option('o', "overwrite", Required = false, Default = "No", HelpText = "Overwrite the .pmxor file after regeneration: " +
+        [Option('o', "overwrite", Required = false, Default = "No", HelpText = "Overwrite the project file after regeneration: " +
                                                                                "Yes | No. Can only be used for regeneration.")]
         public string Overwrite { get; set; }
         // Parameters
@@ -190,7 +190,7 @@ namespace PrePoMax
             if (cmdOptions.SettingsFileName != null)
                 text += "Settings file name: " + cmdOptions.SettingsFileName + Environment.NewLine;
             if (cmdOptions.RegenerationFileName != null && cmdOptions.Overwrite != null)
-                text += "Overwrite .pmxor file: " + cmdOptions.Overwrite + Environment.NewLine;
+                text += "Overwrite project file: " + cmdOptions.Overwrite + Environment.NewLine;
             if (cmdOptions.RegenerationFileName != null && cmdOptions.Parameters != null)
                 text += "Parameters: " + cmdOptions.Parameters + Environment.NewLine;
             if (cmdOptions.RegenerationFileName != null && cmdOptions.ParametersExportFileName != null)
@@ -310,7 +310,7 @@ namespace PrePoMax
                         else throw new NotSupportedException();
                     }
                     //
-                    if (cmdOptions.Overwrite == "Yes" && !ProjectFile.IsWritableProject(cmdOptions.RegenerationFileName))
+                    if (cmdOptions.Overwrite == "Yes" && !ProjectFile.IsProject(cmdOptions.RegenerationFileName))
                         throw new CaeException(UiText.Get(ProjectFile.SaveError));
                     if (!File.Exists(cmdOptions.RegenerationFileName))
                     {

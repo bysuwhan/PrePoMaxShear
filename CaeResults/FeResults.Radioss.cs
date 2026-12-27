@@ -9,12 +9,15 @@ namespace CaeResults
 {
     public partial class FeResults
     {
-        [PmxKey(12)] private int _radiossFrameCount;
+        [PmxOrOnly, PmxKey(12)] private int _radiossFrameCount;
         [NonSerialized] private RadiossResults _radiossResults;
         public RadiossResults Radioss => _radiossResults;
 
         public void RestoreRadiossFrames(PmxContainer container, string name)
         {
+            // A standard PMX stores ordinary nodal fields. Optional raw frames are ignored by upstream.
+            if (_radiossFrameCount == 0 && container.TryGetChunk($"radioss/{name}/0", out _))
+                _radiossFrameCount = GetStepIncrementIds(1).Count(id => id > 0);
             if (_radiossFrameCount == 0) return;
             if (_radiossFrameCount != GetStepIncrementIds(1).Length) throw new InvalidDataException(name);
             _radiossResults = new RadiossResults(container, name, _radiossFrameCount);

@@ -14,12 +14,12 @@ namespace CaeModel
 {
     public partial class DynamicStep
     {
-        [PmxKey(4)] private StepOutputMode _outputMode;
-        [PmxKey(5)] private double _outputTimeInterval;
-        [PmxKey(6)] private int _outputIntervals;
-        [PmxKey(7)] private bool _openRadioss;
-        [PmxKey(8)] private double _stepFactor;
-        [PmxKey(9)] private double _targetStep;
+        [PmxOrOnly, PmxKey(4)] private StepOutputMode _outputMode;
+        [PmxOrOnly, PmxKey(5)] private double _outputTimeInterval;
+        [PmxOrOnly, PmxKey(6)] private int _outputIntervals;
+        [PmxOrOnly, PmxKey(7)] private bool _openRadioss;
+        [PmxOrOnly, PmxKey(8)] private double _stepFactor;
+        [PmxOrOnly, PmxKey(9)] private double _targetStep;
 
         // Older projects store time controls on each job. Zero factor marks an unmigrated step.
         public bool HasStepTimeControl => OpenRadioss && _stepFactor != 0;

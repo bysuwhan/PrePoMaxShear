@@ -44,11 +44,11 @@ namespace CaeGlobals
             WriteTo(buffer, value);
             return buffer.ToArray();
         }
-        public void WriteTo(PmxBufferWriter buffer, object value)
+        public void WriteTo(PmxBufferWriter buffer, object value, bool standardProject = false)
         {
             buffer.Write(_magic);
             MessagePackWriter writer = new MessagePackWriter(buffer);
-            PmxFormatterCache<object>.Formatter.Write(ref writer, value, new PmxWriteContext());
+            PmxFormatterCache<object>.Formatter.Write(ref writer, value, new PmxWriteContext { StandardProject = standardProject });
             writer.Flush();
         }
         public object DeserializeFromBytes(byte[] bytes, int offset, int count)
