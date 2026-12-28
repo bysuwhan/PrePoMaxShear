@@ -4,6 +4,7 @@ using CaeResults;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Text.Json;
 using vtkControl;
 
@@ -15,7 +16,9 @@ namespace PrePoMax
         public string File, Step, Job, Suffix = "result", Field, Component, Variable;
         public int StepId, Increment;
         public float Time, Factor;
-        public bool Selected, LastInStep, CustomPlastic, Radioss;
+        // The toolbar can display an earlier step without creating another view.
+        public int? DisplayStepId;
+        public bool Selected, CustomPlastic, Radioss;
         public double[] Point, Normal;
         public bool Lighten, ElementWise, Hatch;
         public int SectionColor;
@@ -43,6 +46,33 @@ namespace PrePoMax
         public bool SyncTime = true;
         public List<ResultView> Views = new();
         public Dictionary<string, Dictionary<string, PartDisplay>> Defaults = new();
+
+        internal void MergeLegacySteps()
+        {
+            var merged = new List<ResultView>();
+            foreach (var file in Views.GroupBy(v => v.File))
+            {
+                var last = file.MaxBy(v => v.StepId);
+                var current = file.Where(last.SameStep).ToList();
+                merged.AddRange(current);
+                var suffixes = current.Select(v => v.Suffix).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var step in file.Where(v => !last.SameStep(v)).GroupBy(v => v.StepId))
+                {
+                    // Legacy groups started with an automatic view followed by user copies.
+                    foreach (var view in step.Skip(step.First().Suffix == "result" ? 1 : 0))
+                    {
+                        var suffix = view.Suffix;
+                        for (int i = 2; !suffixes.Add(view.Suffix); i++) view.Suffix = suffix + " (" + i + ")";
+                        view.DisplayStepId = view.StepId;
+                        view.StepId = last.StepId;
+                        view.Step = last.Step;
+                        view.Selected = false;
+                        merged.Add(view);
+                    }
+                }
+            }
+            Views = merged;
+        }
     }
 
     public partial class Controller

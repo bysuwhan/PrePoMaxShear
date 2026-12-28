@@ -252,20 +252,21 @@ static class ResultsSmoke
                     form.Open("test.frd",(_,_)=>controller.SetResults(test));
                 }
                 LoadSteps(3);
-                if (list.Items.Count!=2 || list.Items[0].ToString()!="Load-result" || list.Items[1].ToString()!="Unload-result")
+                if (list.Items.Count!=1 || list.Text!="Unload-result" ||
+                    controller.CurrentFieldData.StepId!=2 || controller.CurrentFieldData.StepIncrementId!=3)
                     throw new Exception("Step names " + string.Join(", ",list.Items.Cast<object>()));
-                Switch(0);
                 Call("DuplicateResultView");
+                if (list.Items.Count!=2 || list.Text!="Unload-result (2)") throw new Exception("Duplicate");
                 form.SelectStepAndIncrement(1,2);
                 form.SelectFieldOutputComponent("DISP","D2");
                 form.SetFieldData("DISP","D2");
                 LoadSteps(6);
-                if (list.Items.Count!=3 || controller.CurrentFieldData.Component!="D2" ||
+                if (list.Items.Count!=2 || controller.CurrentFieldData.Component!="D2" ||
                     controller.CurrentFieldData.StepIncrementId!=4 || controller.CurrentFieldData.StepId!=1)
                     throw new Exception($"Rerun {list.Items.Count} {controller.CurrentFieldData.Component} {controller.CurrentFieldData.StepIncrementId}");
-                Switch(2);
-                if (controller.CurrentFieldData.StepId!=2) throw new Exception("Step switch");
-                controller.RenameStep("Load","Press");
+                Switch(0);
+                if (controller.CurrentFieldData.Component=="D2") throw new Exception("Original view changed");
+                controller.RenameStep("Unload","Press");
                 if (list.Items[0].ToString()!="Press-result" || !list.Items[1].ToString().StartsWith("Press-"))
                     throw new Exception("Rename step");
                 Console.WriteLine("Two steps and rerun passed");

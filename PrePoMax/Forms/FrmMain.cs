@@ -12937,7 +12937,6 @@ namespace PrePoMax
         {
             try
             {
-                FollowResultStep(GetCurrentFieldOutputStepId(), GetCurrentFieldOutputStepIncrementId());
                 FieldData current = _controller.CurrentFieldData;
                 SetFieldData(current.Name, current.Component, GetCurrentFieldOutputStepId(), GetCurrentFieldOutputStepIncrementId());
             }

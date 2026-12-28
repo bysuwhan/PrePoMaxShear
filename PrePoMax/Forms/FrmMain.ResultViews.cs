@@ -116,8 +116,6 @@ namespace PrePoMax
             do copy.Suffix = _activeView.Suffix + " (" + i++ + ")";
             while (_book.Views.Any(v => v.SameStep(copy) && v.Suffix.Equals(copy.Suffix, StringComparison.OrdinalIgnoreCase)));
             _book.Views.Insert(_book.Views.FindLastIndex(copy.SameStep) + 1, copy);
-            _activeView.LastInStep = false;
-            copy.LastInStep = true;
             _activeView.Selected = false;
             _activeView = copy;
             _controller.ModelChanged = true;
@@ -253,7 +251,8 @@ namespace PrePoMax
             var view = _activeView;
             var field = _controller.CurrentFieldData;
             if (_changingView || view == null || _controller.CurrentView != ViewGeometryModelResults.Results ||
-                _controller.CurrentResult != _viewSource || field == null || view.StepId != field.StepId) return;
+                _controller.CurrentResult != _viewSource || field == null) return;
+            view.DisplayStepId = field.StepId;
             view.Field = field.Name;
             view.Component = field.Component;
             view.Time = field.Time;
@@ -265,15 +264,17 @@ namespace PrePoMax
             _controller.CaptureDisplay(view);
         });
 
-        private void SwitchResultView(ResultView target, int? increment = null)
+        private void SwitchResultView(ResultView target)
         {
             if (_changingView || target == _activeView) return;
             try
             {
                 CaptureResultView();
-                if (target.SameStep(_activeView))
+                if (_book.SyncTime && target.SameStep(_activeView))
                 {
-                    if (_book.SyncTime) { target.Time = _activeView.Time; target.Increment = _activeView.Increment; }
+                    target.DisplayStepId = _activeView.DisplayStepId;
+                    target.Time = _activeView.Time;
+                    target.Increment = _activeView.Increment;
                 }
                 if (target.File != _controller.AllResults.GetCurrentResultName())
                 {
@@ -282,7 +283,7 @@ namespace PrePoMax
                     finally { _changingView = false; }
                     if (_controller.AllResults.GetCurrentResultName() != target.File) return;
                 }
-                ApplyResultView(target, increment);
+                ApplyResultView(target);
                 _controller.ModelChanged = true;
             }
             catch (Exception ex) { ExceptionTools.Show(this, ex); }
@@ -292,7 +293,7 @@ namespace PrePoMax
         private FieldData ResolveViewField(ResultView view, int? increment)
         {
             var result = _controller.CurrentResult;
-            int id = view.StepId;
+            int id = view.DisplayStepId ?? view.StepId;
             var fields = result.GetStepFieldNames(id);
             var visible = result.GetAllVisibleFiledNameComponentNames();
             var ids = result.GetStepIncrementIds(id);
@@ -323,7 +324,6 @@ namespace PrePoMax
                 var field = ResolveViewField(view, increment);
                 _viewSource = _controller.CurrentResult;
                 foreach (var sibling in _book.Views.Where(v => v.File == view.File)) sibling.Selected = sibling == view;
-                foreach (var sibling in _book.Views.Where(view.SameStep)) sibling.LastInStep = sibling == view;
                 _activeView = view;
                 ClearActiveTreeSelection();
                 if (_controller.GetSectionViewPlane() != null) _controller.RemoveSectionView();
@@ -384,17 +384,28 @@ namespace PrePoMax
                 foreach (var view in _book.Views.Where(v => v.File == file)) view.Parts.Remove(key);
             }
             foreach (var pair in parts) defaults.TryAdd(pair.Key, pair.Value);
-            _book.Views.RemoveAll(v => v.File == file && !steps.Contains(v.StepId));
-            foreach (int id in steps)
+            int id = steps.Last();
+            var group = _book.Views.Where(v => v.File == file).ToList();
+            if (group.Count == 0 || group[0].StepId != id)
             {
-                if (_book.Views.Any(v => v.File == file && v.StepId == id)) continue;
                 var step = id > 0 && id <= names.Length ? names[id - 1] : "Step-" + id;
-                _book.Views.Add(DefaultView(file, step, id));
+                if (group.Count == 0)
+                {
+                    var initial = DefaultView(file, step, id);
+                    _book.Views.Add(initial);
+                    group.Add(initial);
+                }
+                else foreach (var view in group)
+                {
+                    view.StepId = id;
+                    view.Step = step;
+                    view.DisplayStepId = null;
+                    view.Increment = -1;
+                }
             }
-            var group = _book.Views.Where(v => v.File == file).ToArray();
-            var target = group.FirstOrDefault(v => v.Selected) ??
-                group.FirstOrDefault(v => v.StepId == _controller.CurrentFieldData?.StepId) ?? group.FirstOrDefault();
-            if (target == null) return;
+            foreach (var view in group)
+                if (view.DisplayStepId is int displayed && !steps.Contains(displayed)) view.DisplayStepId = null;
+            var target = group.FirstOrDefault(v => v.Selected) ?? group[0];
             if (target.Field == null && _controller.CurrentFieldData?.StepId == target.StepId)
             {
                 requestedIncrement ??= _controller.CurrentFieldData.StepIncrementId;
@@ -404,14 +415,6 @@ namespace PrePoMax
             ApplyResultView(target, requestedIncrement);
             _controller.CheckProjectMode();
         });
-
-        private void FollowResultStep(int id, int increment)
-        {
-            if (_changingView || _activeView == null || _activeView.StepId == id) return;
-            var next = _book.Views.Where(v => v.File == _activeView.File && v.StepId == id)
-                .OrderByDescending(v => v.LastInStep).FirstOrDefault();
-            if (next != null) SwitchResultView(next, increment);
-        }
 
         internal void SaveResultViews(PmxContainer container, int level) => InvokeIfRequired(() =>
         {
@@ -427,7 +430,10 @@ namespace PrePoMax
             try
             {
                 var book = JsonSerializer.Deserialize<ResultViewBook>(chunk.GetRawBytes(), ResultViewBook.Options);
-                if (book?.Views != null && book.Defaults != null) _book = book;
+                if (book?.Views == null || book.Defaults == null) return;
+                // Older projects stored a separate group for every step, including inactive files.
+                book.MergeLegacySteps();
+                _book = book;
             }
             catch (JsonException ex) { WriteDataToOutput(ex.Message); }
         });
