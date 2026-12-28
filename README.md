@@ -7,10 +7,11 @@
 ## GitHub에서 Windows x64 빌드하기
 
 1. 빌드할 변경 사항을 GitHub에 푸시한 뒤 [Actions → Build Windows x64](https://github.com/bysuwhan/PrePoMax_OR/actions/workflows/build-release.yml)를 엽니다.
-2. **Run workflow**를 누르고 브랜치(기본값 `master`)를 선택한 뒤 **Run workflow**를 다시 누릅니다.
-3. 실행이 끝나면 해당 실행의 **Summary → Artifacts**에서 `PrePoMax_OR_v…_win64.zip`을 다운로드합니다. SHA-256 값은 실행 요약에서 확인할 수 있습니다.
+2. **Run workflow**를 누르고 브랜치(기본값 `master`)를 선택합니다. 버전을 비우면 `PrePoMax/Globals.cs`의 `ForkVersion`을 사용합니다. `v0.2` 또는 `0.2.1`처럼 입력하면 이번 빌드에서만 앱과 ZIP에 해당 버전을 적용합니다.
+3. **빌드만** 하려면 체크하지 않고 **Run workflow**를 누릅니다. 실행이 끝나면 **Summary → Artifacts**에서 ZIP을 다운로드합니다. ZIP은 7일간 보관되며 SHA-256 값은 실행 요약에서 확인할 수 있습니다.
+4. **공개 배포**하려면 실행 전에 **GitHub Release 등록**을 체크합니다. 빌드 성공 후 선택한 커밋에 새 태그(예: `v0.2`)를 만들고 ZIP과 SHA-256 파일을 [Releases](https://github.com/bysuwhan/PrePoMax_OR/releases)에 공개합니다. 기존 태그는 덮어쓰지 않습니다.
 
-푸시만으로는 빌드가 시작되지 않습니다. ZIP은 7일간 보관되며 GitHub Releases에는 자동으로 등록되지 않습니다.
+푸시만으로는 빌드가 시작되지 않습니다. 입력한 버전은 원본 커밋에는 저장되지 않으므로 같은 빌드를 재현하려면 동일한 버전을 입력하세요.
 
 ## 주의사항
 

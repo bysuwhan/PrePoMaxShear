@@ -2,6 +2,15 @@ name: Build Windows x64
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: '버전 (예: v0.2 또는 0.2.1, 비우면 소스 버전 사용)'
+        type: string
+        required: false
+      publish:
+        description: 'GitHub Release 등록 (새 태그 생성 및 공개)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,26 +19,94 @@ jobs:
   build:
     runs-on: windows-2025
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      checksum: ${{ steps.package.outputs.checksum }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Set package version and check tag
+        id: version
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          $path = 'PrePoMax/Globals.cs'
+          $source = Get-Content $path -Raw
+          $match = [regex]::Match($source, 'public const string ForkVersion = "([^"]+)";')
+          if (!$match.Success) { throw 'Cannot determine ForkVersion.' }
+          $current = $match.Groups[1].Value
+          $version = $env:REQUESTED_VERSION.Trim()
+          if (!$version) { $version = $current }
+          $version = $version -replace '^v', ''
+          if ($version -notmatch '^(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){1,2}$' -or
+              ($version.Split('.') | Where-Object { [int]$_ -gt 65535 })) {
+            throw 'Use a version like v0.2 or 0.2.1 with components from 0 to 65535.'
+          }
+          if ($env:PUBLISH -eq 'true') {
+            $existing = git ls-remote --refs origin "refs/tags/v$version"
+            if ($LASTEXITCODE) { throw 'Cannot query remote tags.' }
+            if ($existing) { throw "Tag v$version already exists. Choose another version." }
+          }
+          if ($version -ne $current) {
+            $source.Replace($match.Value, $match.Value.Replace($current, $version)) |
+              Set-Content $path -NoNewline -Encoding utf8BOM
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
       - name: Build and verify release package
+        id: package
         shell: pwsh
         run: |
           $env:VtkNativeCMake = (Get-Command cmake.exe -ErrorAction Stop).Source
           ./scripts/Build-Release.ps1
-          Get-Content artifacts/PrePoMax_OR_v*_win64.zip.sha256 >> $env:GITHUB_STEP_SUMMARY
+          $checksum = Get-Content artifacts/PrePoMax_OR_v*_win64.zip.sha256
+          $checksum >> $env:GITHUB_STEP_SUMMARY
+          "checksum=$checksum" >> $env:GITHUB_OUTPUT
 
       - name: Upload release ZIP
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: artifacts/PrePoMax_OR_v*_win64.zip
           archive: false
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+      CHECKSUM: ${{ needs.build.outputs.checksum }}
+      ARTIFACT_ID: ${{ needs.build.outputs.artifact }}
+    steps:
+      - name: Download and verify the built ZIP
+        run: |
+          file="PrePoMax_OR_v${VERSION}_win64.zip"
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > "$file"
+          printf '%s\n' "$CHECKSUM" > "$file.sha256"
+          sha256sum --check "$file.sha256"
+
+      - name: Create new tag and publish release
+        run: |
+          tag="v$VERSION"
+          file="PrePoMax_OR_${tag}_win64.zip"
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" --verify-tag --title "PrePoMax OR $tag" \
+            --notes "Windows x64 · OpenCourant · CalculiX" "$file" "$file.sha256"
+          echo "[PrePoMax OR $tag]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
