@@ -54,7 +54,7 @@ It includes the [OpenCourant](https://github.com/OpenCourant/OpenCourant) solver
 
 I added these features to make it easier to simulate cutting steel plates about 20 mm thick. I developed them without specialist expertise or a rigorous engineering process. OpenRadioss works, but only a subset of its options is implemented, so I expect this fork to have limited use for general-purpose simulations.
 
-Standard projects use `.pmx`. Projects using PrePoMaxShear features use `.pmxsh`. To open an existing `.pmxor` file, rename its extension to `.pmxsh`.
+Compatibility with PrePoMax’s `.pmx` files is not guaranteed. Projects are saved with the `.pmxsh` extension. To open an existing `.pmxor` file, rename its extension to `.pmxsh`.
 
 I used ChatGPT to develop this fork.
 
