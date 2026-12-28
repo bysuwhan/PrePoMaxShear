@@ -2,7 +2,7 @@
 
 The mixed integer linear programming solver that settles the number of elements on every edge of a
 mesh in one solve (the interval assignment) and chooses the way every cell of a compound is swept,
-loaded by `GmshCaller.exe` and `PrePoMax.exe` through P/Invoke (`CaeMesh/Meshing/IntervalAssignment/Highs.cs`).
+loaded by `GmshCaller.exe` and `PrePoMaxShear.exe` through P/Invoke (`CaeMesh/Meshing/IntervalAssignment/Highs.cs`).
 
 | File | Version | Notes |
 |---|---|---|

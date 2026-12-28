@@ -125,7 +125,7 @@ Export is optional. It writes both RAD files without running. Use `run_job` and 
 the run folder. Open the last frame with pmx.jobs.open_results('Shear') or a specific frame
 with pmx.results.open(path_to_A001). Use pmx.result_views.list(), duplicate(suffix), select(name),
 rename(suffix), synchronize_time(enabled) and delete() to manage the selected view.
-Check pmx.project_mode and pmx.pmx_blockers(). Use pmx.set_project_mode('PMX') or 'PMXOR'.
+Check pmx.project_mode and pmx.pmx_blockers(). Use pmx.set_project_mode('PMX') or 'PMXSH'.
 Omit the extension in pmx.save(path) to follow the current mode.
 Use pmx.radioss.settings to check defaults. Configure bundled SP (default) or DP and CPU plans via
 pmx.radioss.configure(source='bundled', precision='SP', mode='MPI', count=4), or pass executable
@@ -252,7 +252,7 @@ it has run, and it goes on to the end and records its commands as usual.
 
 Everything you recorded is in **Edit - Edit History**, which lists it, removes it and reorders it, and
 **Edit - Regenerate History** rebuilds the model without it. Say so when you tell the user what you changed.
-A call that opens a `.pmxor` or `.pmx` or starts a new model replaces the history; its answer says `historyReplaced`, and
+A call that opens a `.pmxsh` or `.pmx` or starts a new model replaces the history; its answer says `historyReplaced`, and
 `recordedCommands` lists only what the call made, not the history the opened file brings.
 `get_history`, its journal and the command count of `get_status` leave out what the user undid; a call
 that records after an undo drops the undone commands, as a user's next action does.

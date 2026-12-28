@@ -62,7 +62,7 @@ namespace APIs.Python.Model
                 throw new PythonAPIException("The file '" + fileName + "' is a result file, which pmx.results.open " +
                                              "opens beside the current model.");
             if (!ProjectFile.IsProject(fullFileName) && extension != ".pmh")
-                throw new PythonAPIException("The argument 'file_name' must name a .pmxor, .pmx or .pmh file.");
+                throw new PythonAPIException("The argument 'file_name' must name a .pmxsh, .pmx or .pmh file.");
             //
             EnsureCommandsAvailable();
             EnsureModelCanBeReplaced("Opening a file", discardChanges);

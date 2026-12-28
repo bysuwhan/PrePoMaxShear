@@ -26,10 +26,11 @@ namespace PrePoMax
         //
         public const string ForkRepository = "https://github.com/bysuwhan/PrePoMax_OR";
         public const string ForkVersion = "0.2";
-        // PMXOR always stores three unsigned version components, even for a two-part display version.
+        // PMXSH always stores three unsigned version components, even for a two-part display version.
         public static readonly Version ForkFileVersion = Version.Parse(ForkVersion.Split('.').Length == 2
             ? ForkVersion + ".0" : ForkVersion);
-        public const string ForkTitle = "PrePoMax OR v" + ForkVersion;
+        public const string ForkName = "PrePoMaxShear";
+        public const string ForkTitle = ForkName + " v" + ForkVersion;
         public static string BaseTitle => "(PrePoMax " + UpstreamVersion + ")";
         public static string DisplayTitle => ForkTitle + " " + BaseTitle;
 

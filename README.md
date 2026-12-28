@@ -1,4 +1,4 @@
-# PrePoMax_OR
+# PrePoMaxShear
 
 이 포크는 [PrePoMax](https://github.com/PrePoMax/PrePoMax) 에서 한국어 지원과 소성 변형 및 파괴 시뮬레이션을 위해 OpenRadioss 솔버 연동을 위한 포크입니다.
 
@@ -17,7 +17,7 @@
 
 20mm 정도 되는 철판의 절단을 쉽게 시뮬레이션 하기 위해 기능들을 추가했으며 전문성을 가지고 엄밀하게 작업한 결과물이 아닙니다. OpenRadioss가 되기는 하지만 모든 옵션들을 구현한 것은 아니라 범용성이 매우 떨어질 걸로 생각합니다.
 
-기존 PMX 확장자와 호환성을 보장하지 않으며 저장시 PMXOR 확장자로 저장합니다.
+일반 프로젝트는 `.pmx`로, PrePoMaxShear 전용 기능을 사용한 프로젝트는 `.pmxsh`로 저장합니다. 기존 `.pmxor` 파일은 확장자만 `.pmxsh`로 바꾸면 열 수 있습니다.
 
 ChatGPT로 작업하였습니다.
 
@@ -25,7 +25,7 @@ ChatGPT로 작업하였습니다.
 
 ## OpenCourant 연동 제한 사항
 
-다음은 PrePoMax OR에서 OpenCourant로 해석을 실행하고 결과를 열 때 적용되는 제한 사항입니다.
+다음은 PrePoMaxShear에서 OpenCourant로 해석을 실행하고 결과를 열 때 적용되는 제한 사항입니다.
 
 - **해석 단계** — 일반 모델에서 감쇠를 끈 명시적 동적 해석 스텝 하나만 활성화해야 합니다.
 - **요소와 단위계** — 1차·2차 사면체 요소만 지원하며, 모든 요소에 솔리드 단면을 지정해야 합니다. 지원 단위계는 `mm-ton-s`, `m-kg-s`, `m-ton-s`입니다.
@@ -44,7 +44,7 @@ It includes the [OpenCourant](https://github.com/OpenCourant/OpenCourant) solver
 ### Key changes
 
 - The user interface is available in Korean, Chinese, and Japanese.
-- PrePoMax_OR includes the OpenCourant solver and supports the OpenRadioss configuration `TETRA4/10 + PLAS_TAB + RTCL + TYPE24 + RBODY` for simulating plastic deformation and fracture.
+- PrePoMaxShear includes the OpenCourant solver and supports the OpenRadioss configuration `TETRA4/10 + PLAS_TAB + RTCL + TYPE24 + RBODY` for simulating plastic deformation and fracture.
 - You can view and animate simulation results without ParaView.
 - The program benchmarks different CPU core counts and parallel processing modes (SMP and MPI) and uses the measurements to estimate simulation time.
 - You can create multiple views of the same results and switch between them. Each view has its own settings for part visibility, field output, and other display options.
@@ -54,7 +54,7 @@ It includes the [OpenCourant](https://github.com/OpenCourant/OpenCourant) solver
 
 I added these features to make it easier to simulate cutting steel plates about 20 mm thick. I developed them without specialist expertise or a rigorous engineering process. OpenRadioss works, but only a subset of its options is implemented, so I expect this fork to have limited use for general-purpose simulations.
 
-Compatibility with existing `.pmx` files is not guaranteed. The program saves files with the `.pmxor` extension.
+Standard projects use `.pmx`. Projects using PrePoMaxShear features use `.pmxsh`. To open an existing `.pmxor` file, rename its extension to `.pmxsh`.
 
 I used ChatGPT to develop this fork.
 
@@ -62,7 +62,7 @@ The program may contain errors. I accept no responsibility for them.
 
 ### OpenCourant integration limitations
 
-The following limitations apply when you run simulations with OpenCourant and open the results in PrePoMax OR.
+The following limitations apply when you run simulations with OpenCourant and open the results in PrePoMaxShear.
 
 - **Analysis steps** — Use a general model with exactly one active explicit dynamic step. Disable damping for that step.
 - **Elements and units** — Only linear and quadratic tetrahedral elements are supported. Assign a solid section to every element. The supported unit systems are `mm-ton-s`, `m-kg-s`, and `m-ton-s`.

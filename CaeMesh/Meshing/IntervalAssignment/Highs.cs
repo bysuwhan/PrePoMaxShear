@@ -40,7 +40,7 @@ namespace CaeMesh
         // Constructors
         /// <summary>
         /// The dll is loaded from the folder of this assembly before the first call. GmshCaller.exe finds it there by
-        /// itself, but PrePoMax.exe, which runs from the folder above, would not.
+        /// itself, but PrePoMaxShear.exe, which runs from the folder above, would not.
         /// </summary>
         static Highs()
         {

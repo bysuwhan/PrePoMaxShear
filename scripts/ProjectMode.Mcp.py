@@ -40,14 +40,14 @@ def exercise(directory, upstream, frame):
     single = directory / "single.pmx"
     with app(fork, settings) as (run, endpoint):
         run(f"pmx.open({str(model)!r}, discard_changes=True)")
-        run("pmx.jobs.add('Temporary', fem_solver='OpenRadioss')\nassert pmx.project_mode == 'PMXOR'")
+        run("pmx.jobs.add('Temporary', fem_solver='OpenRadioss')\nassert pmx.project_mode == 'PMXSH'")
         endpoint.failing_python("pmx.set_project_mode('PMX')")
         run("pmx.jobs.remove(['Temporary'])\npmx.set_project_mode('PMX')")
         run(f"pmx.save({str(plain)!r})")
         print("Removed OR job and returned to PMX")
         run("pmx.new_model('ThreeD','MM_TON_S_C',discard_changes=True)")
         run(f"pmx.results.open({str(frame)!r})")
-        run("assert pmx.project_mode == 'PMX'\npmx.result_views.duplicate('extra')\nassert pmx.project_mode == 'PMXOR'")
+        run("assert pmx.project_mode == 'PMX'\npmx.result_views.duplicate('extra')\nassert pmx.project_mode == 'PMXSH'")
         endpoint.failing_python("pmx.set_project_mode('PMX')")
         run("pmx.result_views.delete()\npmx.set_project_mode('PMX')")
         run(f"pmx.save({str(single)!r})")

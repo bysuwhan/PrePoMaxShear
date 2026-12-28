@@ -16,7 +16,7 @@ runtime and the Windows Desktop runtime of Microsoft in `lib`, both under the MI
 
 | Component | Shipped as | License | Verified from |
 |---|---|---|---|
-| PrePoMax | `PrePoMax.exe` | GPL-3.0 | `LICENSE` in this repository |
+| PrePoMax | `PrePoMaxShear.exe` | GPL-3.0 | `LICENSE` in this repository |
 | NetOctree, modified | compiled into `lib\CaeGlobals.dll` from `CaeGlobals/Octree/` | BSD-2-Clause | `LICENSE` at the commit `125cf67a5850dd2f0e61eb2a83e893577f338b17` of github.com/mcserep/NetOctree, a port of github.com/Nition/UnityOctree; see [octree/NOTICE.md](octree/NOTICE.md) |
 | Gmsh 4.13, patched | `lib\gmsh-4.13.dll`, vendored in `ThirdParty/gmsh-4.13.0-Windows64-sdk/` | GPL-2.0-or-later, with an exception permitting combination with Netgen, METIS, OpenCASCADE and ParaView | `share/doc/gmsh/LICENSE.txt` in the vendored SDK under `ThirdParty/` |
 | OpenCASCADE 7.7.0 | statically linked into `lib\gmsh-4.13.dll` | LGPL-2.1 with the Open CASCADE exception | github.com/Open-Cascade-SAS/OCCT |

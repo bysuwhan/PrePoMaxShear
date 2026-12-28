@@ -8,7 +8,7 @@ $name = Split-Path $Prefix -Leaf
 $lines = Get-Content -LiteralPath "${Prefix}_0001.rad"
 $run = [Array]::IndexOf($lines, "/RUN/$name/1")
 $dt = [Array]::IndexOf($lines, '/DT/NODA/CST/0')
-if ($run -lt 0 -or $dt -lt 0) { throw 'Use a mass-scaled PrePoMax_OR deck.' }
+if ($run -lt 0 -or $dt -lt 0) { throw 'Use a mass-scaled PrePoMaxShear deck.' }
 $period = [double]$lines[$run+1]
 $factor,$floor = $lines[$dt+1].Split(' ')
 foreach ($suffix in '_sp','') {

@@ -69,7 +69,7 @@ namespace PrePoMax
         private static int _numberOfConsoleCancels;
         private static System.Threading.Timer _cancelGracePeriodTimer;
         private const int CancelGracePeriodMilliseconds = 30000;
-        private const string ConsoleHostExtension = ".com";
+        private const string ConsoleHostName = "PrePoMax.com";
         //
         //[DllImport("kernel32.dll")]
         //static extern bool FreeConsole();
@@ -112,7 +112,7 @@ namespace PrePoMax
         private static void AttachToParentConsole()
         {
             // PrePoMax.com, the console host, has its standard handles and returns at the first check. Windows gives
-            // no console handles to PrePoMax.exe, a window subsystem process, so it joins the console it was started
+            // no console handles to PrePoMaxShear.exe, a window subsystem process, so it joins the console it was started
             // from. A redirected handle is inherited and must survive the attach, which replaces the standard
             // handles. Nothing may use System.Console before this runs - the writers are created on first use and
             // would bind to the handles that are replaced here.
@@ -403,7 +403,7 @@ namespace PrePoMax
             using (Process current = Process.GetCurrentProcess()) sessionProcessName = GetSessionProcessName(current);
             //
             HashSet<int> processIds = new HashSet<int>();
-            foreach (string processName in new string[] { sessionProcessName, sessionProcessName + ConsoleHostExtension })
+            foreach (string processName in new string[] { sessionProcessName, ConsoleHostName })
             {
                 foreach (Process process in Process.GetProcessesByName(processName))
                 {
@@ -412,13 +412,12 @@ namespace PrePoMax
             }
             return processIds;
         }
-        // A session started with PrePoMax.com has the process name PrePoMax.com, one started with PrePoMax.exe PrePoMax
+        // Recovery and RPC must recognize both the GUI and the existing console launcher.
         public static string GetSessionProcessName(Process process)
         {
             string processName = process.ProcessName;
-            if (processName.EndsWith(ConsoleHostExtension, StringComparison.OrdinalIgnoreCase))
-                processName = processName.Substring(0, processName.Length - ConsoleHostExtension.Length);
-            return processName;
+            return string.Equals(processName, ConsoleHostName, StringComparison.OrdinalIgnoreCase)
+                ? Globals.ForkName : processName;
         }
         private static void SetCultureAndLanguage()
         {
@@ -539,7 +538,7 @@ namespace PrePoMax
             {
                 mainForm.CloseSplash();
                 if (cmdOptions.ShowGui != "No")
-                    MessageBox.Show(ex.Message, "PrePoMax", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(ex.Message, Globals.ForkTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 throw;
             }
         }

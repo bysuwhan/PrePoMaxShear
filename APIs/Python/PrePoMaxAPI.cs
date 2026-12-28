@@ -162,7 +162,7 @@ namespace APIs.Python
             _documentService.NewModel(modelSpace, unitSystem, discardChanges);
         }
 
-        [PythonAPI("Opens a .pmxor, .pmx or .pmh model file. Not available inside a recorded script, because it " +
+        [PythonAPI("Opens a .pmxsh, .pmx or .pmh model file. Not available inside a recorded script, because it " +
                    "replaces the command history. Refused while an analysis is running, naming it. A result file " +
                    "is opened by pmx.results.open. A relative file_name is taken from pmx.work_directory. In a " +
                    "session with a window, a model with unsaved changes is refused unless discard_changes is " +
@@ -196,17 +196,17 @@ namespace APIs.Python
             _documentService.ReloadGeometry(PythonValueConverter.ToText(file_name, "file_name", false));
         }
 
-        [PythonAPI("Current project format, PMX or PMXOR.", Returns = "str")]
+        [PythonAPI("Current project format, PMX or PMXSH.", Returns = "str")]
         public string project_mode => _modelGateway.ProjectMode;
 
         [PythonAPI("List items preventing a switch to PMX.", Returns = "list[str]")]
         public string[] pmx_blockers() => _modelGateway.PmxBlockers();
 
-        [PythonAPI("Select PMX or PMXOR. PMX requires an empty blocker list.", Arguments = "mode: str", Returns = "None")]
+        [PythonAPI("Select PMX or PMXSH. PMX requires an empty blocker list.", Arguments = "mode: str", Returns = "None")]
         public void set_project_mode(object mode) =>
             _modelGateway.SetProjectMode(PythonValueConverter.ToText(mode, "mode", false));
 
-        [PythonAPI("Save using the current project mode. Omit the extension to use .pmx or .pmxor automatically.", Arguments = "file_name: str",
+        [PythonAPI("Save using the current project mode. Omit the extension to use .pmx or .pmxsh automatically.", Arguments = "file_name: str",
                    Returns = "None")]
         public void save(object file_name)
         {

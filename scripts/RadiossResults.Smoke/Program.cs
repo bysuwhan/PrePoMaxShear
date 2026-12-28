@@ -43,12 +43,12 @@ static class ResultsSmoke
             Console.WriteLine("Main initialized");
             var controller = form.Controller;
             var pmx = (ToolStripMenuItem)Member("_pmxItem");
-            var fork = (ToolStripMenuItem)Member("_pmxorItem");
+            var fork = (ToolStripMenuItem)Member("_pmxshItem");
             var mode = (ToolStripStatusLabel)Member("_modeLabel");
             var units = (ToolStripStatusLabel)Member("tsslUnitSystem");
             void CheckMode(bool or)
             {
-                if (pmx.Checked == or || fork.Checked != or || mode.Text != (or ? "Mode: PMXOR" : "Mode: PMX") ||
+                if (pmx.Checked == or || fork.Checked != or || mode.Text != (or ? "Mode: PMXSH" : "Mode: PMX") ||
                     mode.Owner.Items.IndexOf(mode) != mode.Owner.Items.IndexOf(units) + 1 ||
                     mode.BorderSides != ToolStripStatusLabelBorderSides.Left)
                     throw new Exception("Project mode status or menu");
@@ -187,7 +187,7 @@ static class ResultsSmoke
             var settings = controller.Settings;
             settings.General.SaveResultsInPmx = true;
             form.Controller.Settings = settings;
-            string saved = Path.Combine(AppContext.BaseDirectory, "integration-"+Guid.NewGuid().ToString("N")+".pmxor");
+            string saved = Path.Combine(AppContext.BaseDirectory, "integration-"+Guid.NewGuid().ToString("N")+".pmxsh");
             try
             {
                 controller.SaveToPmx(saved);

@@ -2,14 +2,15 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <!-- Keep redistributable files separate from user settings and local tools in bin/x64/Release. -->
-    <OutputPath Condition="'$(PrePoMaxPackageId)' != ''">bin\x64\Package-$(PrePoMaxPackageId)\PrePoMax_OR\</OutputPath>
+    <OutputPath Condition="'$(PrePoMaxPackageId)' != ''">bin\x64\Package-$(PrePoMaxPackageId)\PrePoMaxShear\</OutputPath>
     <UseWindowsForms>true</UseWindowsForms>
     <ProjectGuid>{1BA289A1-1DEE-4EE3-80C6-0150A1BEAFD4}</ProjectGuid>
     <OutputType>WinExe</OutputType>
+    <RunCommand>$(MSBuildProjectDirectory)\$(OutputPath)PrePoMaxShear.exe</RunCommand>
     <ApplicationIcon>main.ico</ApplicationIcon>
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <!-- PmxTool and GmshCaller are built before by the solution; they are not references, so their
-         outputs are not copied beside PrePoMax.exe -->
+         outputs are not copied beside PrePoMaxShear.exe -->
     <AddSyntheticProjectReferencesForSolutionDependencies>false</AddSyntheticProjectReferencesForSolutionDependencies>
   </PropertyGroup>
   <!-- PrePoMaxSelfContained, which Directory.Build.props sets for a Release build, builds PrePoMax, GmshCaller and
@@ -635,9 +636,17 @@
   <Import Project="Build\OpenCourant.targets" />
   <Import Project="Build\PythonApiHelp.targets" />
   <Import Project="Build\ReadyToRun.targets" />
-  <!-- PrePoMax.dll sits in lib with the assemblies it references. The apphost PrePoMax.exe in the output folder starts
+  <!-- PrePoMax.dll sits in lib with the assemblies it references. The apphost PrePoMaxShear.exe in the output folder starts
        lib\PrePoMax.dll, so the host takes lib as the application folder and finds every assembly there through
        PrePoMax.deps.json. -->
+  <!-- Rename the GUI launcher while retaining PrePoMax.dll and the PrePoMax.com automation entry point. -->
+  <Target Name="NameShearLauncher" AfterTargets="_ComputeNETCoreBuildOutputFiles" Condition="'$(AppHostIntermediatePath)' != ''">
+    <ItemGroup>
+      <None Condition="'%(None.Identity)' == '$(AppHostIntermediatePath)'">
+        <Link>PrePoMaxShear.exe</Link>
+      </None>
+    </ItemGroup>
+  </Target>
   <Target Name="CreateAppHostOfLibFolder" AfterTargets="_CreateAppHost" Condition="'$(AppHostIntermediatePath)' != ''" Inputs="@(IntermediateAssembly);$(AppHostSourcePath)" Outputs="$(IntermediateOutputPath)apphost.lib.stamp">
     <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)" AppHostDestinationPath="$(AppHostIntermediatePath)" AppBinaryName="lib\$(AssemblyName)$(TargetExt)" IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')" WindowsGraphicalUserInterface="$(_UseWindowsGraphicalUserInterface)" Retries="$(CopyRetryCount)" RetryDelayMilliseconds="$(CopyRetryDelayMilliseconds)" DisableCetCompat="$(_DisableCetCompat)" />
     <Touch Files="$(IntermediateOutputPath)apphost.lib.stamp" AlwaysCreate="true" />

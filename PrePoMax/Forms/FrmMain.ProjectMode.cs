@@ -9,7 +9,7 @@ namespace PrePoMax
     public partial class FrmMain
     {
         private ToolStripStatusLabel _modeLabel;
-        private ToolStripMenuItem _pmxItem, _pmxorItem;
+        private ToolStripMenuItem _pmxItem, _pmxshItem;
 
         private void ConfigureProjectMode()
         {
@@ -22,8 +22,8 @@ namespace PrePoMax
             statusStripMain.Items.Insert(statusStripMain.Items.IndexOf(tsslUnitSystem) + 1, _modeLabel);
             var menu = new ToolStripMenuItem(Get("Mode")) { Name = "tsmiProjectMode" };
             _pmxItem = new ToolStripMenuItem("PMX", null, (_, _) => ChooseMode("PMX"));
-            _pmxorItem = new ToolStripMenuItem("PMXOR", null, (_, _) => ChooseMode("PMXOR"));
-            menu.DropDownItems.AddRange(new ToolStripItem[] { _pmxItem, _pmxorItem });
+            _pmxshItem = new ToolStripMenuItem("PMXSH", null, (_, _) => ChooseMode("PMXSH"));
+            menu.DropDownItems.AddRange(new ToolStripItem[] { _pmxItem, _pmxshItem });
             tsmiFile.DropDownItems.Insert(tsmiFile.DropDownItems.IndexOf(tsmiSaveAs) + 1, menu);
             DisplayProjectMode(false);
         }
@@ -33,16 +33,16 @@ namespace PrePoMax
             if (_modeLabel == null) return;
             InvokeIfRequired(() =>
             {
-                _modeLabel.Text = fork ? "Mode: PMXOR" : "Mode: PMX";
+                _modeLabel.Text = fork ? "Mode: PMXSH" : "Mode: PMX";
                 _pmxItem.Checked = !fork;
-                _pmxorItem.Checked = fork;
+                _pmxshItem.Checked = fork;
             });
         }
 
         internal void WarnProjectMode()
         {
             if (_cmdOptions.ShowGui == "Yes")
-                MessageBoxes.ShowWarning(Get("This feature is incompatible with the original PrePoMax. The file will be saved with the '.pmxor' extension."));
+                MessageBoxes.ShowWarning(Get("This feature is incompatible with the original PrePoMax. The file will be saved with the '.pmxsh' extension."));
         }
 
         internal string[] ResultViewBlockers() => InvokeIfRequired(() =>

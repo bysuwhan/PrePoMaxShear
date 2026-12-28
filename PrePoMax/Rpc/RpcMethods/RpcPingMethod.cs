@@ -31,7 +31,7 @@ namespace PrePoMax.Rpc
             writer.BeginObject();
             writer.WriteValue("protocolVersion", RpcSessionInfoWriter.ProtocolVersion);
             writer.WriteValue("applicationVersion", Application.ProductVersion);
-            writer.WriteValue("applicationName", Globals.ProgramName);
+            writer.WriteValue("applicationName", Globals.DisplayTitle);
             writer.WriteValue("processId", Process.GetCurrentProcess().Id);
             writer.WriteValue("pipeName", server.PipeName == null ? "" : server.PipeName);
             writer.WriteValue("endpointUrl", server.EndpointUrl);

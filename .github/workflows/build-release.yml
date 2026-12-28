@@ -68,7 +68,7 @@ jobs:
         run: |
           $env:VtkNativeCMake = (Get-Command cmake.exe -ErrorAction Stop).Source
           ./scripts/Build-Release.ps1
-          $checksum = Get-Content artifacts/PrePoMax_OR_v*_win64.zip.sha256
+          $checksum = Get-Content artifacts/PrePoMaxShear_v*_win64.zip.sha256
           $checksum >> $env:GITHUB_STEP_SUMMARY
           "checksum=$checksum" >> $env:GITHUB_OUTPUT
 
@@ -76,7 +76,7 @@ jobs:
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: artifacts/PrePoMax_OR_v*_win64.zip
+          path: artifacts/PrePoMaxShear_v*_win64.zip
           archive: false
           if-no-files-found: error
           retention-days: 7
@@ -97,7 +97,7 @@ jobs:
     steps:
       - name: Download and verify the built ZIP
         run: |
-          file="PrePoMax_OR_v${VERSION}_win64.zip"
+          file="PrePoMaxShear_v${VERSION}_win64.zip"
           gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > "$file"
           printf '%s\n' "$CHECKSUM" > "$file.sha256"
           sha256sum --check "$file.sha256"
@@ -105,8 +105,8 @@ jobs:
       - name: Create new tag and publish release
         run: |
           tag="v$VERSION"
-          file="PrePoMax_OR_${tag}_win64.zip"
+          file="PrePoMaxShear_${tag}_win64.zip"
           gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-          gh release create "$tag" --verify-tag --title "PrePoMax OR $tag" \
+          gh release create "$tag" --verify-tag --title "PrePoMaxShear $tag" \
             --notes "Windows x64 · OpenCourant · CalculiX" "$file" "$file.sha256"
-          echo "[PrePoMax OR $tag]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[PrePoMaxShear $tag]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

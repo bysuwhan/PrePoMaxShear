@@ -2577,8 +2577,8 @@ namespace PrePoMax
                     suffix = $"_v{major}.{minor}.{build}";
                     if (forkVersion != null && forkVersion != Globals.ForkFileVersion)
                     {
-                        programmNameVersion = $"PrePoMax OR v{forkVersion} ({programmNameVersion})";
-                        suffix = $"_OR_v{forkVersion}" + suffix;
+                        programmNameVersion = $"PrePoMaxShear v{forkVersion} ({programmNameVersion})";
+                        suffix = $"_Shear_v{forkVersion}" + suffix;
                     }
                 }
             }
@@ -4471,7 +4471,7 @@ namespace PrePoMax
                 // The file keeps the mesh types, so a recognition left for its first reader is made before it is written
                 if (_meshTypesDetectionDeferred) DetectMeshTypes();
                 //
-                PmxContainer container = new PmxContainer(Globals.ProgramName, _pmxor ? Globals.ForkFileVersion : null);
+                PmxContainer container = new PmxContainer(Globals.ProgramName, _pmxsh ? Globals.ForkFileVersion : null);
                 int level = GetZstdLevel(compressionLevel);
                 if (_settings.General.SaveResultsInPmx) _form.SaveResultViews(container, level);
                 ResultsCollection allResults = _allResults;
@@ -4486,7 +4486,7 @@ namespace PrePoMax
                                                            sidePanelsState);
                     // The document holds the model without its mesh data and the results without their field data
                     PmxBufferWriter buffer = new PmxBufferWriter();
-                    new PmxObjectSerializer().WriteTo(buffer, document, standardProject: !_pmxor);
+                    new PmxObjectSerializer().WriteTo(buffer, document, standardProject: !_pmxsh);
                     container.Add(_pmxDocumentChunkName, buffer.Buffer.AsMemory(0, buffer.Length), level);
                     // Reuse the same stream for the mesh and every result. Only the stored chunks need to survive.
                     using (MemoryStream stream = new MemoryStream())

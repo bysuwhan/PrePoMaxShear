@@ -156,7 +156,7 @@ namespace PrePoMax.Python.Journal
             header.AppendLine("# PrePoMax session journal");
             header.AppendLine("# The PrePoMax object is available as 'pmx'.");
             header.AppendLine("#");
-            header.AppendLine("# Generated " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " by " + Globals.ProgramName);
+            header.AppendLine("# Generated " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " by " + Globals.DisplayTitle);
             if (sourceDescription != null) header.AppendLine("# Opened from: " + sourceDescription);
             header.AppendLine("# " + report.CommandCount + " commands, " + report.RefusedCommandCount + " not emitted");
             header.AppendLine("#");

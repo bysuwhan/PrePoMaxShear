@@ -10,9 +10,9 @@ namespace PrePoMax
 {
     public partial class Controller
     {
-        private bool _pmxor;
-        internal string ProjectMode => _pmxor ? "PMXOR" : "PMX";
-        internal string ProjectExtension => _pmxor ? ProjectFile.Extension : ProjectFile.Standard;
+        private bool _pmxsh;
+        internal string ProjectMode => _pmxsh ? "PMXSH" : "PMX";
+        internal string ProjectExtension => _pmxsh ? ProjectFile.Extension : ProjectFile.Standard;
 
         internal string[] PmxBlockers()
         {
@@ -47,13 +47,13 @@ namespace PrePoMax
 
         private void SetProjectMode(bool fork)
         {
-            _pmxor = fork;
+            _pmxsh = fork;
             _form.DisplayProjectMode(fork);
         }
 
         internal void CheckProjectMode(bool saving = false)
         {
-            if (_pmxor || (!saving && _commands?.IsReplayingHistory == true) || PmxBlockers().Length == 0) return;
+            if (_pmxsh || (!saving && _commands?.IsReplayingHistory == true) || PmxBlockers().Length == 0) return;
             SetProjectMode(true);
             _form.WarnProjectMode();
         }
@@ -63,8 +63,8 @@ namespace PrePoMax
             RefuseWhenCommandsBlocked("Change project mode");
             bool fork = mode?.ToUpperInvariant() switch
             {
-                "PMX" => false, "PMXOR" => true,
-                _ => throw new CaeException("Use PMX or PMXOR.")
+                "PMX" => false, "PMXSH" => true,
+                _ => throw new CaeException("Use PMX or PMXSH.")
             };
             if (!fork)
             {
@@ -72,7 +72,7 @@ namespace PrePoMax
                 if (reasons.Length > 0)
                     throw new CaeException(Get("Cannot switch to PMX.") + Environment.NewLine + string.Join(Environment.NewLine, reasons));
             }
-            if (fork == _pmxor) return;
+            if (fork == _pmxsh) return;
             SetProjectMode(fork);
             _modelChanged = true;
         }

@@ -43,7 +43,7 @@ namespace PrePoMax
                                                            "and spaces to pass more than one argument.")]
         public string ScriptArguments { get; set; }
         // Save
-        [Option("save", Required = false, HelpText = "The .pmx or .pmxor file name to be saved after the script finishes. The save " +
+        [Option("save", Required = false, HelpText = "The .pmx or .pmxsh file name to be saved after the script finishes. The save " +
                                                      "happens after the script is recorded, so the saved file can be " +
                                                      "regenerated. Can only be used for running a script.")]
         public string SaveFileName { get; set; }
@@ -112,10 +112,10 @@ namespace PrePoMax
         public string Parameters { get; set; }
         // Parameters export
         [Option("parametersExport", Required = false, HelpText = "The .pmp file name to be used for exporting parameters from the " +
-                                                                 ".pmxor or .pmx file defined by the -r switch.")]
+                                                                 ".pmxsh or .pmx file defined by the -r switch.")]
         public string ParametersExportFileName { get; set; }
         // RegenerationFileName
-        [Option('r', "regenerate", Required = false, HelpText = "The .pmxor or .pmx file name to be used for regeneration. " +
+        [Option('r', "regenerate", Required = false, HelpText = "The .pmxsh or .pmx file name to be used for regeneration. " +
                                                                 "Use r1, r2 or r3 to only regenerate the pre-processing commands, " +
                                                                 "the analysis commands or the post-processing commands." +
                                                                 "A work directory -w can be defined for regeneration. " +

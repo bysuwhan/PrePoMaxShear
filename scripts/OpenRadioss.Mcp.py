@@ -23,7 +23,7 @@ def exercise(session):
 
     plain = Path(session.directory) / "Plain.pmx"
     run("assert pmx.project_mode == 'PMX' and not list(pmx.pmx_blockers())")
-    run("pmx.set_project_mode('PMXOR')\nassert pmx.project_mode == 'PMXOR'")
+    run("pmx.set_project_mode('PMXSH')\nassert pmx.project_mode == 'PMXSH'")
     endpoint.failing_python(f"pmx.save({str(plain)!r})")
     run("pmx.set_project_mode('PMX')\nassert pmx.project_mode == 'PMX'")
     run("""
@@ -40,7 +40,7 @@ pmx.view.set_navigation(invert_zoom=not original[0], shift_zoom=not original[1])
 assert pmx.view.invert_zoom != original[0] and pmx.view.shift_zoom != original[1]
 pmx.view.set_navigation(*original)
 pmx.model.materials.add('TestSteel', [pmx.create.plastic([[250,0,0],[300,0.1,0]], hardening="Combined", c_hard=0.65, rtcl=True, epscal=0.71)])
-assert pmx.project_mode == 'PMXOR'
+assert pmx.project_mode == 'PMXSH'
 step = pmx.model.steps.add_dynamic('TestStep', open_radioss=True, output_intervals=8)
 assert step.get_value('open_radioss') and step.get_value('solution_procedure') == 'ExplicitExplicit'
 assert step.get_value('output_mode') == 'EqualIntervals'
@@ -70,7 +70,7 @@ assert pmx.jobs['Shear'].executable.endswith('starter_win64_sp.exe')
         assert member in [x["name"] for x in api["members"]]
     endpoint.failing_python("pmx.jobs.replace('Shear', idel=9)")
     model = endpoint.json_tool("read_model")
-    assert model["project_mode"] == "PMXOR"
+    assert model["project_mode"] == "PMXSH"
     for item in ("TestSteel", "TestStep", "Shear"):
         assert any(item in line for line in model["pmx_blockers"]), model["pmx_blockers"]
     endpoint.failing_python("pmx.set_project_mode('PMX')")
@@ -92,7 +92,7 @@ assert pmx.jobs['Shear'].executable.endswith('starter_win64_sp.exe')
         endpoint.failing_python(f"pmx.create.plastic([[250,0,0]], hardening='Combined', c_hard={invalid})")
     endpoint.failing_python("pmx.create.plastic([[250,0,0]], rtcl=True, epscal=0)")
     run("assert pmx.jobs['Shear'].epscal == 0.8 and pmx.model.steps['TestStep'].get_value('output_mode') == 'TimeInterval'")
-    test_project = Path(session.directory) / "Dynamic.pmxor"
+    test_project = Path(session.directory) / "Dynamic.pmxsh"
     run(f"pmx.save({str(test_project)!r})")
     run(f"pmx.open({str(test_project)!r}, discard_changes=True)")
     run("s = pmx.model.steps['TestStep']\nassert s.get_value('open_radioss') and s.get_value('output_time_interval') == 0.02")
@@ -123,7 +123,7 @@ job = pmx.jobs.add('Short', fem_solver='OpenRadioss', work_directory={session.di
                    components='FX,FY,MZ', number_of_cpus=4)
 job.export_rad({str(deck)!r})
 """)
-    project = Path(session.directory) / "Shear test.pmxor"
+    project = Path(session.directory) / "Shear test.pmxsh"
     original = project.with_suffix(".pmx")
     original.write_bytes(b"protected")
     endpoint.failing_python(f"pmx.save({str(original)!r})")
@@ -145,7 +145,7 @@ job.export_rad({str(deck)!r})
     run("assert pmx.model.materials['S185'].rtcl and pmx.model.materials['S185'].epscal == 0.78")
     run(f"pmx.save({str(project)!r})")
     run("job = pmx.jobs['Short']")
-    print("PMXOR save, reopen, overwrite and legacy PMX protection passed.")
+    print("PMXSH save, reopen, overwrite and legacy PMX protection passed.")
     assert float(deck.read_text().split("/FAIL/RTCL/")[1].split()[1]) == 0.78
     assert "/ANIM/DT" in deck.with_name("Short_0001.rad").read_text()
     endpoint.failing_python(f"job.export_rad({str(deck)!r})")

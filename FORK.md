@@ -1,4 +1,4 @@
-# PrePoMax_OR 유지보수
+# PrePoMaxShear 유지보수
 
 - Python 실행은 uv를 사용한다.
 - 모델, 해석, 결과 기능의 변경은 GUI, Python API와 MCP를 함께 검토하고, 안내와 회귀 테스트를 갱신한다.
@@ -33,10 +33,10 @@ dotnet build PrePoMax.sln -c Debug -p:Platform=x64 -p:BundleOpenCourant=true
 pwsh -NoProfile -File scripts/Build-Release.ps1
 ```
 
-- `artifacts/PrePoMax_OR_v<버전>_win64.zip`과 SHA-256 파일을 만든다. 버전은 `PrePoMax/Globals.cs`의 `ForkVersion`을 따른다. 같은 버전의 ZIP은 검증이 끝나면 교체된다. 자동 업로드는 하지 않는다.
+- `artifacts/PrePoMaxShear_v<버전>_win64.zip`과 SHA-256 파일을 만든다. 버전은 `PrePoMax/Globals.cs`의 `ForkVersion`을 따른다. 같은 버전의 ZIP은 검증이 끝나면 교체된다. 자동 업로드는 하지 않는다.
 - 임시 폴더에 Release를 빌드하고 OpenCourant와 Intel MPI를 포함한다. 공식 PrePoMax v3.0.2 dev에서 CalculiX, Python, 예제, 도구, 도움말 및 재료 라이브러리를 가져온다. 빌드가 생성한 도움말을 우선하며 개발자의 설정 대신 상대 경로를 담은 새 설정 파일을 만든다.
 - PrePoMax 원본 ZIP과 CalculiX 2.22 소스 압축 파일은 `PrePoMax/obj/Distribution/`, OpenCourant는 `PrePoMax/obj/OpenCourant/<태그>/OpenCourant_win64.zip`에 캐시한다. SHA-256 검증에 실패하면 해당 파일을 확인한다. Release 의존성을 이미 복원했다면 `-NoRestore`로 NuGet 복원을 생략할 수 있다.
-- 배포 전 ZIP을 쓰기 가능한 폴더에 풀고 `PrePoMax_OR/PrePoMax.exe`를 실행한다. 외부 공개 시 배포한 버전의 소스 제공 및 제3자 라이선스 조건도 확인한다.
+- 배포 전 ZIP을 쓰기 가능한 폴더에 풀고 `PrePoMaxShear/PrePoMaxShear.exe`를 실행한다. 외부 공개 시 배포한 버전의 소스 제공 및 제3자 라이선스 조건도 확인한다.
 
 배포된 앱은 종료 후 Solver\OpenCourant 폴더 전체를 새 Win64 패키지로 교체한다. exec, extlib, hm_cfg_files와 라이선스 파일을 함께 유지한다. 다음 빌드부터 새 버전을 배포하려면 targets의 OpenCourantTag와 OpenCourantHash를 갱신하고 해당 태그의 LICENSE.md를 확인한다. 깨끗한 출력 폴더에 빌드하고 scripts/OpenRadioss.Smoke.ps1 -Benchmark -Mpi로 호환성을 확인한다.
 
@@ -69,10 +69,10 @@ uv pip install --target "$env:LOCALAPPDATA/PrePoMax_OR/IntelMPI" --no-deps impi-
 
 - Results 탭은 변위 1배와 PLASTIC_STRAIN의 PEEQ를 기본으로 표시한다. 표면 색은 요소 값을 유지하며, 절점 조회는 인접 요소 평균을 사용한다. 소성 변형률 기본 색상 범위는 0~0.5다.
 - 강체 부품은 Parts에서 다시 표시할 수 있다. 시간 애니메이션은 파단면을 매 프레임 재구성하며 프레임 사이를 보간하지 않는다.
-- 새 모델과 일반 .pmx 파일은 PMX 모드로 시작한다. OpenRadioss 전용 스텝, 출력 간격 설정, 해석 작업, RTCL, 사용자 지정 C_hard 또는 결과 보기 두 개 이상이 있으면 PMXOR로 전환한다. 해당 항목을 제거한 뒤 파일 → 모드에서 PMX를 선택할 수 있다.
+- 새 모델과 일반 .pmx 파일은 PMX 모드로 시작한다. OpenRadioss 전용 스텝, 출력 간격 설정, 해석 작업, RTCL, 사용자 지정 C_hard 또는 결과 보기 두 개 이상이 있으면 PMXSH로 전환한다. 해당 항목을 제거한 뒤 파일 → 모드에서 PMX를 선택할 수 있다.
 - 원본과 공유할 .pmx 저장 시 PmxOrOnly 필드는 명령 이력에서도 제외한다. 결과 하나는 일반 필드로 저장하며 OR의 보기와 원본 프레임은 선택적 청크에 보관한다. 원본 PrePoMax에서 다시 저장하면 선택적 청크는 유지되지 않는다.
 - 호환성 확인은 `uv run scripts/ProjectMode.Mcp.py <원본-빌드-폴더> <A001-경로>`로 실행한다. 원본 빌드에도 Python 런타임이 필요하다.
-- 최초 열기에는 A 파일이 필요하다. 프로젝트에 결과를 저장하는 옵션을 켜면 .pmxor에 원본 프레임도 포함하므로 파일 크기가 커질 수 있다.
+- 최초 열기에는 A 파일이 필요하다. 프로젝트에 결과를 저장하는 옵션을 켜면 .pmxsh에 원본 프레임도 포함하므로 파일 크기가 커질 수 있다.
 - T01에 기록된 전체 에너지와 질량 등은 History Outputs에 표시한다. 강체 반력은 /TH/RBODY가 있는 경우에만 제공하며, 시간별 충격량의 차분으로 계산한다.
 
 Debug x64 빌드 후 SHEAR_SIM 예제로 결과 리더와 UI를 검사한다.

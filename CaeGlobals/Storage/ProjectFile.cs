@@ -9,8 +9,8 @@ namespace CaeGlobals
     public static class ProjectFile
     {
         public const string Standard = ".pmx";
-        public const string Extension = ".pmxor";
-        public const string SaveError = "Use a .pmx or .pmxor project file.";
+        public const string Extension = ".pmxsh";
+        public const string SaveError = "Use a .pmx or .pmxsh project file.";
 
         public static bool Matches(string path, string extension) =>
             string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase);

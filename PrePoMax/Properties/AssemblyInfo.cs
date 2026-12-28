@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("PrePoMax")]
+[assembly: AssemblyTitle("PrePoMaxShear")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
-[assembly: AssemblyProduct("PrePoMax")]
+[assembly: AssemblyProduct("PrePoMaxShear")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 Matej Borovinšek")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

@@ -744,11 +744,11 @@ model item.
 | --- | --- |
 | `pmx.new_model(model_space, unit_system, discard_changes=False)` | Creates a new empty model. `Undefined` is refused for either argument, and so is the call while an analysis is running. In a session with a window a model with unsaved changes is refused unless `discard_changes=True`; a session without a window discards them. **Console only.** |
 | `pmx.open(file_name, discard_changes=False)` | Opens a .pmx or .pmh model file, which replaces the command history; a .pmh history is regenerated whole, as **File - Open** regenerates it. A result file is refused and named to `pmx.results.open`, and so is the call while an analysis is running. In a session with a window a model with unsaved changes is refused unless `discard_changes=True`; a session without a window discards them. **Console only.** |
-| `pmx.reload_geometry(file_name)` | Replace all simple parts with a matching STEP, STP or STL revision. The reload command requires PMXOR for history. Part count, types and locations must correspond uniquely. Remesh before solving. Review invalid selections, especially direct mesh IDs, removed faces and ambiguous matches. |
+| `pmx.reload_geometry(file_name)` | Replace all simple parts with a matching STEP, STP or STL revision. The reload command requires PMXSH for history. Part count, types and locations must correspond uniquely. Remesh before solving. Review invalid selections, especially direct mesh IDs, removed faces and ambiguous matches. |
 | `pmx.import_file(file_name, only_materials=False)` | Imports a geometry or mesh file into the current model. It takes the types the import dialog takes - `.stp`, `.step`, `.igs`, `.iges`, `.brep`, `.stl`, `.unv`, `.vol`, `.inp`, `.mesh`, `.obj` and `.pmp` - and refuses another naming `file_name`; `only_materials=True` imports the materials of an `.inp` file and is refused for another type. As the dialog does, it refuses with "There is no model to import into. First create a new model." while the model space or the unit system is undefined: create the model with `pmx.new_model`, or set `model_space` and `unit_system` first. A `.pmp` file is refused as `parameters.import_from_file` refuses it. An import that adds parts points the camera to the front view fitted to the model, as the dialog does, so a view the script set before it is replaced. |
-| `pmx.project_mode` | Current format, PMX or PMXOR. New documents start in PMX. |
+| `pmx.project_mode` | Current format, PMX or PMXSH. New documents start in PMX. |
 | `pmx.pmx_blockers()` | Lists incompatible steps, jobs, materials and multiple result views. |
-| `pmx.set_project_mode(mode)` | Switch to PMXOR or return to PMX after clearing the blockers. |
+| `pmx.set_project_mode(mode)` | Switch to PMXSH or return to PMX after clearing the blockers. |
 | `pmx.save(file_name)` | Omit the extension to follow the current mode. An explicit extension must match. |
 | `pmx.work_directory` | The session's work directory (the -w of a script or regeneration run or of a session without a window, otherwise the settings), read only; a replayed journal writes the files its session saved or exported here, and a relative file name given to the API is taken from here. A session without one raises, telling to pass `-w` or set it in Settings - Solver. |
 | `pmx.is_rerun` | True while a recorded script runs again rather than on the run that recorded it - Regenerate, Undo, Redo, OK of Edit History or a batch regeneration (`-r`) - so the script can accept what its first run left behind, as a journal's `_output` accepts the files that run wrote. False on the first run, in the console and in an automation call. Read only. |
@@ -3257,7 +3257,7 @@ argument; give the selection instead.
 
 ## Analyses
 
-### OpenRadioss and result views in PrePoMax OR
+### OpenRadioss and result views in PrePoMaxShear
 
 Use these calls from the Python console or the MCP `run_python` tool. MCP `read_model`
 includes `radioss` and `result_views`. Use `describe_api` for argument details.

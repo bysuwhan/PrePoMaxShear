@@ -15,8 +15,8 @@ $version = [regex]::Match((Get-Content "$root\PrePoMax\Globals.cs" -Raw), 'const
 if (!$version) { throw 'Cannot determine ForkVersion.' }
 $id = [guid]::NewGuid().ToString('N')
 $stage = Join-Path $root "PrePoMax\bin\x64\Package-$id"
-$app = Join-Path $stage 'PrePoMax_OR'
-$target = Join-Path $artifacts "PrePoMax_OR_v$($version)_win64.zip"
+$app = Join-Path $stage 'PrePoMaxShear'
+$target = Join-Path $artifacts "PrePoMaxShear_v$($version)_win64.zip"
 $tempZip = "$target.$id.partial"
 $ccx = Join-Path $cache 'ccx_2.22.src.tar.bz2'
 function Get-PackageInput([string]$uri, [string]$file, [string]$digest) {
@@ -74,7 +74,7 @@ try {
     $settings = @{ Solver = @{ '$type' = 10543; workDirectory = '#\Temp'; calculixExe = '#\Solver\ccx_dynamic.exe' } }
     $settings | ConvertTo-Json | Set-Content -LiteralPath "$app\settings.json" -Encoding utf8NoBOM
     @(
-        "PrePoMax OR v$version - https://github.com/bysuwhan/PrePoMax_OR"
+        "PrePoMaxShear v$version - https://github.com/bysuwhan/PrePoMax_OR"
         "Additional files from $base - $url"
         'PrePoMax - https://github.com/PrePoMax/PrePoMax'
         'CalculiX 2.22 - Copyright (C) 1998-2024 Guido Dhondt. See Solver/COPYING.txt and Solver/ccx_2.22.src.tar.bz2.'
@@ -82,7 +82,7 @@ try {
         'OpenCourant - see Solver/OpenCourant/COPYRIGHT.md, LICENSE.md and SOURCE.txt.'
         'Third-party notices are included with their components.'
     ) | Set-Content -LiteralPath "$app\SOURCES.txt" -Encoding utf8NoBOM
-    $required = @('PrePoMax.exe','PrePoMax.com','lib/PrePoMax.dll','lib/coreclr.dll','lib/hostfxr.dll',
+    $required = @('PrePoMaxShear.exe','PrePoMax.com','lib/PrePoMax.dll','lib/coreclr.dll','lib/hostfxr.dll',
         'lib/vtkNative.dll','Meshers/Netgen/NetGenMesher.exe','LICENSE','materials.lib','settings.json',
         'Solver/COPYING.txt','Solver/ccx_2.22.src.tar.bz2','Python/LICENSE.txt',
         'Python/python312.dll','Python/Lib/os.py','Models/Assembly.STEP','Tools/abqodb_to_ccxfrd.py',
@@ -100,9 +100,9 @@ try {
     $zip = [IO.Compression.ZipFile]::OpenRead($tempZip)
     try {
         foreach ($file in $required) {
-            if (!$zip.GetEntry("PrePoMax_OR/$file")) { throw "Missing archive entry: $file" }
+            if (!$zip.GetEntry("PrePoMaxShear/$file")) { throw "Missing archive entry: $file" }
         }
-        if (!$zip.GetEntry('PrePoMax_OR/Temp/')) { throw 'Missing Temp directory.' }
+        if (!$zip.GetEntry('PrePoMaxShear/Temp/')) { throw 'Missing Temp directory.' }
     } finally { $zip.Dispose() }
     $hash = (Get-FileHash $tempZip).Hash
     [IO.File]::Move($tempZip, $target, $true)

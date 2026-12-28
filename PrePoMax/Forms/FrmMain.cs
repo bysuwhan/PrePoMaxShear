@@ -13183,7 +13183,7 @@ namespace PrePoMax
                 {
                     string extension = _controller.ProjectExtension;
                     saveFileDialog.Filter = extension == ProjectFile.Standard
-                        ? "PrePoMax (*.pmx)|*.pmx" : "PrePoMax OR (*.pmxor)|*.pmxor";
+                        ? "PrePoMax (*.pmx)|*.pmx" : "PrePoMaxShear (*.pmxsh)|*.pmxsh";
                     saveFileDialog.DefaultExt = extension.Substring(1);
                     saveFileDialog.AddExtension = true;
                     saveFileDialog.FileName = Path.ChangeExtension(Path.GetFileName(_controller.OpenedFileName),
@@ -13228,8 +13228,8 @@ namespace PrePoMax
             // Debugger attached
             if (Debugger.IsAttached)
             {
-                filter = "All files|*.pmxor;*.pmx;*.pmh;*.frd;*.dat;*.odb;*.foam" +
-                         "|PrePoMax OR Project|*.pmxor|PrePoMax files|*.pmx" +
+                filter = "All files|*.pmxsh;*.pmx;*.pmh;*.frd;*.dat;*.odb;*.foam" +
+                         "|PrePoMaxShear Project|*.pmxsh|PrePoMax files|*.pmx" +
                          "|PrePoMax history|*.pmh" +
                          "|Calculix result files|*.frd" +
                          "|Calculix dat files|*.dat" +       // added .dat file
@@ -13240,8 +13240,8 @@ namespace PrePoMax
             // No debugger
             else
             {
-                filter = "All files|*.pmxor;*.pmx;*.pmh;*.frd;*.odb;*.foam" +
-                         "|PrePoMax OR Project|*.pmxor|PrePoMax files|*.pmx" +
+                filter = "All files|*.pmxsh;*.pmx;*.pmh;*.frd;*.odb;*.foam" +
+                         "|PrePoMaxShear Project|*.pmxsh|PrePoMax files|*.pmx" +
                          "|PrePoMax history|*.pmh" +
                          "|Calculix result files|*.frd" +
                          "|Abaqus result files|*.odb" +

@@ -8,6 +8,14 @@ foreach ($dll in 'CaeGlobals','CaeJob','CaeMesh','CaeModel','UserControls','vtkC
     [void][Reflection.Assembly]::LoadFrom("$lib\$dll.dll")
 }
 
+if ([PrePoMax.Globals]::ForkName -cne 'PrePoMaxShear' -or
+    !(Test-Path "$lib\..\PrePoMaxShear.exe") -or
+    [CaeGlobals.ProjectFile]::SavePath('model', [CaeGlobals.ProjectFile]::Extension) -cne 'model.pmxsh' -or
+    ![CaeGlobals.ProjectFile]::IsProject('model.PMXSH') -or
+    ![CaeGlobals.ProjectFile]::IsProject('model.pmx') -or
+    [CaeGlobals.ProjectFile]::IsProject('model.pmxor')) { throw 'Project name or extension' }
+Write-Output 'PrePoMaxShear project extensions passed'
+
 $cases = [CaeJob.RadiossParallel]::Defaults(6, 12, $true)
 if ($cases -ne '1, 2, 4, 6, 12, 6×1, 12×1') { throw "Unexpected defaults: $cases" }
 if ([CaeJob.RadiossParallel]::Defaults(10, 20, $false) -ne '1, 2, 4, 6, 8, 10, 20' -or

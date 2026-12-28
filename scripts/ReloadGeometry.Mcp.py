@@ -66,8 +66,8 @@ for bc in pmx.model.steps['TestStep'].bcs:
     lines = cube.splitlines()
     split.write_text("\n".join(lines[:15] + roof + lines[29:]) + "\n")
     run(f"pmx.reload_geometry({str(split)!r})")
-    saved = Path(session.directory) / "reloaded.pmxor"
-    run("assert pmx.project_mode == 'PMXOR'")
+    saved = Path(session.directory) / "reloaded.pmxsh"
+    run("assert pmx.project_mode == 'PMXSH'")
     run(f"pmx.save({str(saved)!r})")
     run(f"pmx.open({str(saved)!r}, discard_changes=True)")
     run("""
@@ -78,7 +78,7 @@ assert not list(pmx.model.surfaces[load.region_name].get_face_ids())
 regions = {bc.name: list(pmx.model.node_sets[bc.region_name].get_node_ids()) for bc in pmx.model.steps['TestStep'].bcs}
 assert len(regions) == 7 and not regions["Picked"] and sum(not nodes for nodes in regions.values()) == 2, {key: len(nodes) for key, nodes in regions.items()}
 """)
-    print("Removed face and PMXOR round trip passed.")
+    print("Removed face and PMXSH round trip passed.")
     bracket = TESTS / "Models/L_bracket_r.step"
     run(f"pmx.new_model('ThreeD', 'MM_TON_S_C', discard_changes=True)\npmx.import_file({str(bracket)!r})")
     run(f"pmx.reload_geometry({str(bracket)!r})")
