@@ -1,4 +1,4 @@
-﻿# PrePoMax_OR
+# PrePoMax_OR
 
 이 포크는 [PrePoMax](https://github.com/PrePoMax/PrePoMax) 에서 한국어 지원과 소성 변형 및 파괴 시뮬레이션을 위해 OpenRadioss 솔버 연동을 위한 포크입니다.
 
@@ -7,7 +7,7 @@
 ## 주요 변경점
 
 - 한국어, 중국어, 일본어 인터페이스를 지원합니다.
-- 소성 변형 및 파괴 시뮬레이션을 위해 OpenRadioss를 계승한 OpenCourant 솔버를 내장했습니다.
+- 소성 변형 및 파괴 시뮬레이션을 위해 OpenRadioss의 TETRA4/10 + PLAS_TAB + RTCL + TYPE24 + RBODY 구성을 지원하고 OpenCourant 솔버를 내장했습니다.
 - ParaView 없이 해석 결과를 확인하고 애니메이션으로 재생할 수 있습니다.
 - CPU 코어 수와 병렬 처리 방식(SMP/MPI)별로 벤치마크를 수행하고, 측정 결과를 기반으로 예상 해석 시간을 표시합니다.
 - 하나의 해석 결과에 여러 개의 보기를 생성하여 파트 표시 상태와 필드 출력 등을 독립적으로 설정하고 전환할 수 있습니다.
@@ -44,7 +44,7 @@ It includes the [OpenCourant](https://github.com/OpenCourant/OpenCourant) solver
 ### Key changes
 
 - The user interface is available in Korean, Chinese, and Japanese.
-- The built-in OpenCourant solver, a successor to OpenRadioss, supports simulations of plastic deformation and fracture.
+- PrePoMax_OR includes the OpenCourant solver and supports the OpenRadioss configuration `TETRA4/10 + PLAS_TAB + RTCL + TYPE24 + RBODY` for simulating plastic deformation and fracture.
 - You can view and animate simulation results without ParaView.
 - The program benchmarks different CPU core counts and parallel processing modes (SMP and MPI) and uses the measurements to estimate simulation time.
 - You can create multiple views of the same results and switch between them. Each view has its own settings for part visibility, field output, and other display options.
