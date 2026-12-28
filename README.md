@@ -4,15 +4,6 @@
 
 [OpenCourant](https://github.com/OpenCourant/OpenCourant) 솔버를 포함시켰습니다.
 
-## GitHub에서 Windows x64 빌드하기
-
-1. 빌드할 변경 사항을 GitHub에 푸시한 뒤 [Actions → Build Windows x64](https://github.com/bysuwhan/PrePoMax_OR/actions/workflows/build-release.yml)를 엽니다.
-2. **Run workflow**를 누르고 브랜치(기본값 `master`)를 선택합니다. 버전을 비우면 `PrePoMax/Globals.cs`의 `ForkVersion`을 사용합니다. `v0.2` 또는 `0.2.1`처럼 입력하면 이번 빌드에서만 앱과 ZIP에 해당 버전을 적용합니다.
-3. **빌드만** 하려면 체크하지 않고 **Run workflow**를 누릅니다. 실행이 끝나면 **Summary → Artifacts**에서 ZIP을 다운로드합니다. ZIP은 7일간 보관되며 SHA-256 값은 실행 요약에서 확인할 수 있습니다.
-4. **공개 배포**하려면 실행 전에 **GitHub Release 등록**을 체크합니다. 빌드 성공 후 선택한 커밋에 새 태그(예: `v0.2`)를 만들고 ZIP과 SHA-256 파일을 [Releases](https://github.com/bysuwhan/PrePoMax_OR/releases)에 공개합니다. 기존 태그는 덮어쓰지 않습니다.
-
-푸시만으로는 빌드가 시작되지 않습니다. 입력한 버전은 원본 커밋에는 저장되지 않으므로 같은 빌드를 재현하려면 동일한 버전을 입력하세요.
-
 ## 주의사항
 
 20mm 정도 되는 철판의 절단을 쉽게 시뮬레이션 하기 위해 기능들을 추가했으며 전문성을 가지고 엄밀하게 작업한 결과물이 아닙니다. OpenRadioss가 되기는 하지만 모든 옵션들을 구현한 것은 아니라 범용성이 매우 떨어질 걸로 생각합니다.
