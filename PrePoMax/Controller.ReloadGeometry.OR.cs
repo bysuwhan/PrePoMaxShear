@@ -11,9 +11,10 @@ namespace PrePoMax
 {
     public partial class Controller
     {
-        public void ReloadGeometryCommand(string path) => _commands.AddAndExecute(new CReloadGeometry(path));
+        public bool ReloadGeometryCommand(string path, string[] partMap = null, string[] removeParts = null, bool review = false)
+            => _commands.AddAndExecute(new CReloadGeometry(path, partMap, removeParts, review));
 
-        internal void ReloadGeometry(string path)
+        internal bool ReloadGeometry(string path, bool review, ref string[] partMap, ref string[] removeParts)
         {
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (!File.Exists(path)) throw new FileNotFoundException(path);
@@ -35,8 +36,25 @@ namespace PrePoMax
                 if (ext == ".stl") staged.ImportGeometryFromStlFile(path);
                 else ImportCADAssemblyFile(path, "STEP_ASSEMBLY_SPLIT_TO_COMPOUNDS");
                 if (GetNumberOfErrors() > 0) throw new CaeException(string.Join(Environment.NewLine, _errors));
-                var names = new GeometryReloadMatcher(old, geometry).MatchParts();
-                RestorePartProperties(old, geometry, names);
+                if (review)
+                {
+                    var suggestions = new GeometryReloadMatcher(old, geometry).MatchParts(partial: true);
+                    _model = original;
+                    var choice = _form.InvokeIfRequired(() =>
+                    {
+                        using var dialog = new FrmReloadParts(old, geometry, suggestions);
+                        return dialog.ShowDialog(_form) == System.Windows.Forms.DialogResult.OK ? dialog.Selection : null;
+                    });
+                    if (choice == null)
+                    {
+                        foreach (var p in geometry.Parts.Values.OfType<GeometryPart>()) p.ReleaseLiveShape();
+                        return false;
+                    }
+                    _model = staged;
+                    partMap = choice.Item1;
+                    removeParts = choice.Item2;
+                }
+                ApplyReloadParts(old, geometry, partMap, removeParts);
                 var matching = new GeometryReloadMatcher(old, geometry);
                 foreach (var item in old.MeshSetupItems.Values)
                 {
@@ -77,15 +95,46 @@ namespace PrePoMax
                 throw;
             }
             foreach (var p in original.Geometry.Parts.Values.OfType<GeometryPart>()) p.ReleaseLiveShape();
+            return true;
         }
 
-        private static void RestorePartProperties(FeMesh old, FeMesh geometry, Dictionary<string, string> names)
+        private static void ApplyReloadParts(FeMesh old, FeMesh geometry, string[] map, string[] removed)
         {
-            var parts = geometry.Parts.Values.Cast<GeometryPart>().ToArray();
-            geometry.Parts.Clear();
-            foreach (var part in parts)
+            var incoming = geometry.Parts.Values.Cast<GeometryPart>().ToArray();
+            if (map == null)
             {
-                var prior = (GeometryPart)old.Parts[names[part.Name]];
+                var exact = new GeometryReloadMatcher(old, geometry).MatchParts();
+                map = incoming.Select(p => exact[p.Name]).ToArray();
+            }
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (map.Length != incoming.Length || old.Parts.Values.Concat(incoming).Any(p =>
+                    p is not GeometryPart gp || gp is CompoundGeometryPart || gp.HasShellSubParts) ||
+                (removed ?? Array.Empty<string>()).Concat(map.Where(n => n != "+" && n != "-"))
+                    .Any(n => !old.Parts.ContainsKey(n) || !used.Add(n)))
+                throw new CaeException(UiText.Get("Check the part mapping. Use each simple part only once."));
+
+            var keep = old.Parts.Keys.Where(n => !used.Contains(n)).ToArray();
+            var skip = incoming.Where((p, i) => map[i] == "-").Select(p => p.Name).ToArray();
+            if (keep.Length == 0 && skip.Length == incoming.Length)
+                throw new CaeException(UiText.Get("Keep at least one part."));
+            if (skip.Length > 0) geometry.RemoveParts(skip, out _, false);
+            // Reserve even deleted names and IDs so old selections cannot bind to unrelated additions.
+            var reserved = new HashSet<string>(old.Parts.Keys, StringComparer.OrdinalIgnoreCase);
+            int nextId = old.GetMaxPartId();
+            geometry.Parts.Clear();
+            for (int i = 0; i < incoming.Length; i++)
+            {
+                var part = incoming[i];
+                if (map[i] == "-") continue;
+                if (map[i] == "+")
+                {
+                    if (reserved.Contains(part.Name)) part.Name = reserved.GetNextNumberedKey(NamedClass.GetNameWithoutLastValue(part.Name));
+                    reserved.Add(part.Name);
+                    geometry.Parts.Add(part.Name, part);
+                    geometry.ChangePartId(part.Name, ++nextId);
+                    continue;
+                }
+                var prior = (GeometryPart)old.Parts[map[i]];
                 part.Name = prior.Name;
                 part.Color = prior.Color;
                 part.Visible = prior.Visible;
@@ -93,6 +142,11 @@ namespace PrePoMax
                 part.AddElementTypeEnums(prior.GetElementTypeEnums());
                 geometry.Parts.Add(part.Name, part);
                 geometry.ChangePartId(part.Name, prior.PartId);
+            }
+            if (keep.Length > 0)
+            {
+                geometry.AddPartsFromMesh(old, keep, null, null, false);
+                foreach (string name in keep) geometry.Parts[name].Color = old.Parts[name].Color;
             }
             geometry.Parts.RestoreItemLayout(old.Parts.GetItemLayoutSnapshot());
         }
@@ -103,6 +157,11 @@ namespace PrePoMax
             bool parts = item.CreationIds.All(id => FeMesh.GetPartIdFromGeometryId(id) == id);
             if (parts)
             {
+                if (item.CreationIds.Any(id => !matcher.HasPart(id)))
+                {
+                    item.CreationIds = Array.Empty<int>();
+                    item.Valid = false;
+                }
                 if (item.CreationData?.SelectItem == vtkSelectItem.Part)
                 {
                     item.CreationData.Clear();
@@ -173,8 +232,8 @@ namespace PrePoMax
                         ids = explicitIds.ReloadGeometryIds != null
                             ? MapRegion(explicitIds.ReloadGeometryIds, fromGeometry)
                             : MapRegion(explicitIds.ItemIds, fromMesh);
-                    else if (node is SelectionNodeMouse mouse && mouse.IsGeometryBased && fromMesh != null)
-                        ids = MapRegion(GetIdsFromSelectionNodeMouse(mouse), fromMesh);
+                    else if (node is SelectionNodeMouse mouse && mouse.IsGeometryBased)
+                        ids = MapReloadPick(mouse, fromMesh, fromGeometry);
                     if (ids == null || ids.Length == 0)
                     {
                         nodes.Clear();
@@ -188,6 +247,37 @@ namespace PrePoMax
                 selection.Nodes = nodes;
             }
             finally { _selection = saved; }
+        }
+
+        private int[] MapReloadPick(SelectionNodeMouse mouse, GeometryReloadMatcher fromMesh,
+                                    GeometryReloadMatcher fromGeometry)
+        {
+            // ApplyReloadParts keeps the old ID on the confirmed replacement. A whole-part
+            // click already identifies it, even if the old point now lies on another solid.
+            int[] parts = mouse.PartIds;
+            if (mouse.PickedPoint != null && parts?.Length == 1)
+            {
+                if (!fromGeometry.HasPart(parts[0])) return Array.Empty<int>();
+                if (mouse.SelectBy == vtkSelectBy.GeometryPart)
+                {
+                    int id = FeMesh.GetGeometryId(0, (int)GeometryType.Part, parts[0]);
+                    return MapRegion(new[] { id }, fromGeometry);
+                }
+            }
+            if (fromMesh == null) return Array.Empty<int>();
+
+            // Resolve finer picks on the old mesh only within their recorded parts.
+            // A box or a multi-part restriction is a search domain, not a list of hits.
+            bool restricted = mouse.PartIdsGiven;
+            try
+            {
+                if (parts?.Length > 0) mouse.PartIdsGiven = true;
+                int[] ids = GetIdsFromSelectionNodeMouse(mouse);
+                if (parts?.Length > 0 && ids.Any(id => !parts.Contains(FeMesh.GetPartIdFromGeometryId(id))))
+                    return Array.Empty<int>();
+                return MapRegion(ids, fromMesh);
+            }
+            finally { mouse.PartIdsGiven = restricted; }
         }
 
         // Mesh generators can number the very same faces differently. Resolve again after each mesh import.

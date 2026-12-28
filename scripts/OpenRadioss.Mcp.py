@@ -149,6 +149,10 @@ job.export_rad({str(deck)!r})
     assert float(deck.read_text().split("/FAIL/RTCL/")[1].split()[1]) == 0.78
     assert "/ANIM/DT" in deck.with_name("Short_0001.rad").read_text()
     endpoint.failing_python(f"job.export_rad({str(deck)!r})")
+    output = project.parent / "Shear test-Short_output"
+    output.mkdir()
+    (output / "ShortA999").touch()
+    (output / "notes.txt").write_text("keep")
     endpoint.json_tool("run_job", {"name": "Short"})
     for _ in range(180):
         job = endpoint.json_tool("get_job", {"name": "Short"})["value"]
@@ -156,6 +160,9 @@ job.export_rad({str(deck)!r})
             break
         time.sleep(0.5)
     assert job["status"] == "OK" and job["fem_solver"] == "OpenRadioss", job
+    assert Path(job["radioss_directory"]) == output, job
+    assert not (output / "ShortA999").exists()
+    assert (output / "notes.txt").read_text() == "keep"
     assert (Path(job["radioss_directory"]) / "Short_0001.out").is_file()
     listing = (Path(job["radioss_directory"]) / "Short_0000.out").read_text(errors="replace")
     factor = float(listing.split("ISO-KINEMATIC HARDENING FACTOR")[1].split("=")[1].split()[0])

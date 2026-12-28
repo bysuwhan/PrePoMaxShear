@@ -119,10 +119,10 @@ namespace APIs.Python.Model
             //
             _modelGateway.ImportFile(fullFileName, onlyMaterials);
         }
-        public void ReloadGeometry(string fileName)
+        public void ReloadGeometry(string fileName, string[] partMap, string[] removeParts)
         {
             EnsureCommandsAvailable();
-            _modelGateway.ReloadGeometry(ResolveExistingFileName(fileName, "file_name"));
+            _modelGateway.ReloadGeometry(ResolveExistingFileName(fileName, "file_name"), partMap, removeParts);
         }
 
         public void SaveToPmx(string fileName)

@@ -41,7 +41,8 @@ namespace APIs.Python
         public string history_name => Resolve().Radioss.HistoryName;
         [PythonAPI("OpenRadioss. Include element deletion time in field output.", Returns = "bool")]
         public bool deletion_time => Resolve().Radioss.DeletionTime;
-        [PythonAPI("OpenRadioss run folder, or work directory before a run.", Returns = "str")]
+        [PythonAPI("OpenRadioss <project>-<job>_output folder, or work directory before a run. " +
+                   "Rerunning replaces the previous solver files.", Returns = "str")]
         public string radioss_directory => Resolve().RadiossDirectory;
 
         [PythonAPI("Writes the OpenRadioss Starter and Engine decks without running the solver. " +

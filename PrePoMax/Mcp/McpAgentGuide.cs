@@ -23,6 +23,8 @@ namespace PrePoMax.Mcp
         public const string Text = @"# Driving a PrePoMax session
 
 Use pmx.reload_geometry(file_name) for a revised STEP/STP/STL with the same parts.
+For explicit mapping use part_map in file order (current name to replace, '+' to add, '-' to skip).
+Unmatched current parts stay unless listed in remove_parts.
 Remesh the replaced parts and check invalid regions before solving.
 
 You are working in the PrePoMax session the user has open. The model changes in their viewport and

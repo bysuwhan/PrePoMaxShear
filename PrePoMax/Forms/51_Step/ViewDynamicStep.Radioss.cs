@@ -153,31 +153,16 @@ namespace PrePoMax
 
         private void ConfigureOutputMode()
         {
+            if (!_dynamicStep.OpenRadioss) return;
+            _dctd.RenameBooleanProperty(nameof(MassScaling), UiText.Get("Mass scaling"), UiText.Get("Automatic calculation"));
             var outputMode = _dctd.GetProperty(nameof(OutputMode));
-            if (_dynamicStep.OpenRadioss)
-            {
-                _dctd.RenameBooleanProperty(nameof(MassScaling), UiText.Get("Mass scaling"), UiText.Get("Automatic calculation"));
-                outputMode.RemoveStandardValues(new HashSet<string> { nameof(StepOutputMode.Increments) });
-                _dctd.GetProperty(nameof(TimePeriod)).SetCategory("Data");
-                outputMode.SetDescription(UiText.Get(
-                    "Choose the animation output interval. History is recorded every solver cycle."));
-            }
+            outputMode.RemoveStandardValues(new HashSet<string> { nameof(StepOutputMode.Increments) });
+            _dctd.GetProperty(nameof(TimePeriod)).SetCategory("Data");
+            outputMode.SetDescription(UiText.Get(
+                "Choose the animation output interval. History is recorded every solver cycle."));
             foreach (var item in outputMode.StatandardValues)
-            {
-                if (_dynamicStep.OpenRadioss)
-                {
-                    item.DisplayName = UiText.Get((StepOutputMode)item.Value == StepOutputMode.TimeInterval
-                        ? "Time interval" : "Equal intervals");
-                    continue;
-                }
-                item.DisplayName = UiText.Get((StepOutputMode)item.Value switch
-                {
-                    StepOutputMode.Increments => "Increment interval (CalculiX)",
-                    StepOutputMode.TimeInterval => "Time interval (OpenRadioss)",
-                    StepOutputMode.EqualIntervals => "Equal intervals (OpenRadioss)",
-                    _ => throw new NotSupportedException()
-                });
-            }
+                item.DisplayName = UiText.Get((StepOutputMode)item.Value == StepOutputMode.TimeInterval
+                    ? "Time interval" : "Equal intervals");
         }
 
         private void UpdateRadiossVisibility()
@@ -205,11 +190,10 @@ namespace PrePoMax
             _dctd.GetProperty(nameof(StepFactor)).SetIsBrowsable(false);
             _dctd.GetProperty(nameof(MinimumStep)).SetIsBrowsable(false);
             //
-            bool explicitStep = SolutionProcedure == SolutionProcedureEnum.ExplicitExplicit;
-            _dctd.GetProperty(nameof(OutputMode)).SetIsBrowsable(explicitStep);
-            _dctd.GetProperty(nameof(OutputFrequency)).SetIsBrowsable(!explicitStep || OutputMode == StepOutputMode.Increments);
-            _dctd.GetProperty(nameof(OutputTimeInterval)).SetIsBrowsable(explicitStep && OutputMode == StepOutputMode.TimeInterval);
-            _dctd.GetProperty(nameof(OutputIntervals)).SetIsBrowsable(explicitStep && OutputMode == StepOutputMode.EqualIntervals);
+            _dctd.GetProperty(nameof(OutputMode)).SetIsBrowsable(false);
+            _dctd.GetProperty(nameof(OutputFrequency)).SetIsBrowsable(true);
+            _dctd.GetProperty(nameof(OutputTimeInterval)).SetIsBrowsable(false);
+            _dctd.GetProperty(nameof(OutputIntervals)).SetIsBrowsable(false);
         }
     }
 }

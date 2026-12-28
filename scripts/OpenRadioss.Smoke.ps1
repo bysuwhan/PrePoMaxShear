@@ -244,7 +244,25 @@ if ($Benchmark) {
     Write-Output "Benchmark cache and step estimates passed: $eta"
 }
 
+$locked = [IO.File]::Open("$($prefix)A001", 'Open', 'Read', 'None')
+try {
+    try {
+        [void]$job.PrepareRadiossRun($step.TimePeriod)
+        throw 'Rerun accepted a locked frame.'
+    } catch [IO.IOException] {
+        if (!(Test-Path -LiteralPath "$($prefix)_0000.rad") -or !(Test-Path -LiteralPath "$($prefix)T01")) {
+            throw 'Locked frame caused partial cleanup.'
+        }
+    }
+} finally { $locked.Dispose() }
 $bad = $job.PrepareRadiossRun($step.TimePeriod)
+if ($bad -ne $prefix -or (Split-Path $bad -Parent) -ne (Join-Path $directory 'Untitled-Shear_output')) {
+    throw 'Rerun did not reuse the output directory.'
+}
+foreach ($suffix in '_0000.rad','_0001.rad','_0000.out','_0001.out','_0000_0001.rst','T01','T01_TITLES','T01.csv','A001') {
+    if (Test-Path -LiteralPath "$bad$suffix") { throw "Stale solver file $bad$suffix" }
+}
+if (Test-Path -LiteralPath (Join-Path $job.RadiossDirectory 'solver.log')) { throw 'Stale solver log' }
 'Invalid deck' | Set-Content -LiteralPath "$($bad)_0000.rad"
 $job.Submit(1, 1, $false, 30000)
 if ($job.JobStatus -ne 'Failed' -or $job.GetAllOutputData().Contains('engine_win64.exe')) {

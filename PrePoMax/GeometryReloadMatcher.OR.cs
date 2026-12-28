@@ -96,21 +96,21 @@ namespace PrePoMax
 
         private static int PartKey(BasePart p) => FeMesh.GetGeometryId(0, (int)GeometryType.Part, p.PartId);
 
-        internal Dictionary<string, string> MatchParts()
+        internal Dictionary<string, string> MatchParts(bool partial = false)
         {
             var names = new Dictionary<string, string>();
             var before = _source.Parts.Values.ToArray();
             var after = _target.Parts.Values.ToArray();
-            if (before.Length == after.Length && before.Length > 0 &&
+            if ((partial || before.Length == after.Length) && before.Length > 0 && after.Length > 0 &&
                 before.Concat(after).All(p => p is GeometryPart gp && !(gp is CompoundGeometryPart) && !gp.HasShellSubParts))
             {
                 foreach (var part in before)
                 {
                     var match = NearestPart(part, true, after);
-                    if (match == null || NearestPart(match, false, before) != part) break;
+                    if (match == null || NearestPart(match, false, before) != part) continue;
                     names.Add(match.Name, part.Name);
                 }
-                if (names.Count == before.Length) return names;
+                if (partial || names.Count == before.Length) return names;
             }
             throw new CaeException(UiText.Get("Cannot uniquely match all parts. Check part count, type, position and units."));
         }
@@ -125,6 +125,8 @@ namespace PrePoMax
                 (ranked.Length > 1 && ranked[1].score - ranked[0].score < 0.025)) return null;
             return ranked[0].part;
         }
+
+        internal bool HasPart(int id) => _target.GetPartFromId(id) != null;
 
         internal int? Map(int id)
         {

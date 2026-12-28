@@ -63,13 +63,17 @@ namespace FileInOut.Output
         }
 
         public static void Write(string prefix, FeModel model, RadiossOptions options)
+            => WriteRun(Path.GetFileName(prefix), model, options, () => prefix);
+
+        public static void WriteRun(string name, FeModel model, RadiossOptions options, Func<string> preparePrefix)
         {
-            string name = Path.GetFileName(prefix);
             Require(Regex.IsMatch(name, @"\A[A-Za-z0-9_][A-Za-z0-9_-]{0,79}\z"),
                     "Use a job name with letters A-Z, numbers, underscores or hyphens (max 80).");
             var writer = new RadiossFileWriter(model, options);
             writer.Starter(name);
             string engine = writer.Engine(name);
+            // Validate both decks before clearing the previous run.
+            string prefix = preparePrefix();
             File.WriteAllText(prefix + "_0000.rad", writer.deck.ToString(), Encoding.ASCII);
             File.WriteAllText(prefix + "_0001.rad", engine, Encoding.ASCII);
         }

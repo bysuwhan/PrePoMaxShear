@@ -239,7 +239,8 @@ namespace PrePoMax.Mcp
             tools.Add(new McpTool("run_job", "Run an analysis",
                 "Writes the solver input file and starts the analysis, without waiting for it, and returns the " +
                 "status it started with. The solver runs while the user keeps working; no monitor is opened " +
-                "for it. Poll get_job for the status. For OpenRadioss use pmx.jobs.open_results(name) after completion. " +
+                "for it. Poll get_job for the status. OpenRadioss replaces previous solver files in " +
+                "<project>-<job>_output. Use pmx.jobs.open_results(name) after completion. " +
                 "If the user opens the monitor of the analysis, it is a dialog like any other: every tool but " +
                 "get_status, get_call, cancel_call, get_guide and list_sessions is refused as busy until it is " +
                 "closed.",

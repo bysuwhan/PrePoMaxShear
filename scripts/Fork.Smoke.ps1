@@ -148,6 +148,93 @@ Write-Output 'ja and zh-CN localization checks passed'
 
 [CaeGlobals.UiText]::Initialize('한국어', [cultureinfo]::CurrentCulture)
 if ([CaeGlobals.UiText]::Get('Reload Geometry...') -ne '모델링 다시 불러오기...') { throw 'Missing reload label' }
+$old = [CaeModel.FeModel]::new('Test', $null, $false, $null)
+$incoming = [CaeModel.FeModel]::new('Revision', $null, $false, $null)
+$stl=(Resolve-Path "$root/APIs/Python/Test_Scripts/Models/cube.stl").Path
+$name = $old.ImportGeometryFromStlFile($stl)[0]
+$other = $old.ImportGeometryFromStlFile($stl)[0]
+foreach ($id in $old.Geometry.Parts[$other].NodeLabels) {
+    $node = $old.Geometry.Nodes[$id]
+    $node.Y += 2
+    $old.Geometry.Nodes[$id] = $node
+}
+$newName = $incoming.ImportGeometryFromStlFile($stl)[0]
+$matches=[Collections.Generic.Dictionary[string,string]]::new()
+$matches.Add($newName,$name)
+$type = [PrePoMax.FrmMain].Assembly.GetType('PrePoMax.FrmReloadParts')
+$flags = [Reflection.BindingFlags]'Instance,NonPublic'
+$dialog = $type.GetConstructors($flags)[0].Invoke(@($old.Geometry,$incoming.Geometry,$matches))
+try {
+    $grid = $type.GetField('_grid',$flags).GetValue($dialog)
+    $bitmap = [Drawing.Bitmap]::new($grid.Width,$grid.Height)
+    try { $grid.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$bitmap.Width,$bitmap.Height)) }
+    finally { $bitmap.Dispose() }
+    $images = $type.GetField('_images',$flags).GetValue($dialog)
+    if ($images.Count -ne 3 -or $grid[3,1].Value -or $grid[2,0].Value -ne "대체`r`n→" -or
+        $grid[2,0].InheritedStyle.WrapMode -ne 'True') { throw 'Unexpected part comparison' }
+    function Test-ReloadOutline($image, $y) {
+        $ink = [Drawing.Color]::FromArgb(34,42,50).ToArgb()
+        $runs = 0
+        $onLine = $false
+        for ($x = 0; $x -lt $image.Width; $x++) {
+            $dark = $image.GetPixel($x,$y).ToArgb() -eq $ink
+            if ($dark -and !$onLine) { $runs++ }
+            $onLine = $dark
+        }
+        if ($runs -ne 3) { throw "Expected two outlines and one visible cube edge, found $runs" }
+    }
+    foreach ($image in $images.Values) {
+        if ($image.GetPixel(96,96).A -eq 0) { throw 'Blank cube thumbnail' }
+        Test-ReloadOutline $image 96
+    }
+    $views = $type.GetField('_views',$flags).GetValue($dialog)
+    $grid.ClearSelection()
+    foreach ($view in $views) { Test-ReloadOutline $view.Image 300 }
+    if ($views[1].Image.GetPixel(420,100).A -ne 0) { throw 'Incoming model was independently fitted' }
+    for ($x = 0; $x -lt 840; $x++) {
+        if ($views[0].Image.GetPixel($x,300).A -ne $views[1].Image.GetPixel($x,300).A) {
+            throw 'Identical geometry must be aligned across both model previews'
+        }
+    }
+    $grid.Rows[0].Selected = $true
+    $lower = $views[0].Image.GetPixel(420,300)
+    $upper = $views[0].Image.GetPixel(420,100)
+    $paired = $views[1].Image.GetPixel(420,300)
+    if ($lower.A -ne 255 -or $lower.B -le $lower.R -or $paired.B -le $paired.R -or
+        $upper.A -eq 0 -or $upper.A -ge 255) { throw 'Y-up model highlight or opacity failed' }
+    $grid.CurrentCell = $grid[0,1]
+    if ($views[0].Image.GetPixel(420,100).A -ne 255 -or $views[0].Image.GetPixel(420,300).A -ge 255 -or
+        $views[1].Image.GetPixel(420,300).A -ne $upper.A) { throw 'Unpaired selection failed' }
+    $grid.ClearSelection()
+    if ($views[0].Image.GetPixel(420,300).A -ne 255 -or $views[1].Image.GetPixel(420,300).A -ne 255) {
+        throw 'Overview selection was not cleared'
+    }
+    $swap = $type.GetMethod('Swap',$flags)
+    $choice = $type.GetProperty('Selection',$flags)
+    $swap.Invoke($dialog,@(0,1,1))
+    if ($choice.GetValue($dialog).Item1[0] -ne $other) { throw 'Pair swap failed' }
+    $swap.Invoke($dialog,@(1,2,1))
+    if ($choice.GetValue($dialog).Item1[0] -ne '+') { throw 'Unpair failed' }
+    $grid.ClearSelection()
+    $grid.CurrentCell = $grid[3,2]
+    $grid.Rows[2].Selected = $true
+    if ($views[0].Image.GetPixel(420,100).A -ne $upper.A -or $views[0].Image.GetPixel(420,300).A -ne $upper.A -or
+        $views[0].Image.GetPixel(0,0).A -ne 0 -or $views[1].Image.GetPixel(420,300).ToArgb() -ne $paired.ToArgb()) {
+        throw 'Incoming-only selection should dim the entire current model'
+    }
+    $grid.CurrentCell = $grid[0,3]
+    if ($views[0].Image.GetPixel(420,100).A -ne 255 -or $views[1].Image.GetPixel(420,300).A -ne 255) {
+        throw 'Empty drop row should restore both models'
+    }
+    $click = $grid.GetType().GetMethod('OnCellContentClick',$flags)
+    $click.Invoke($grid,@([Windows.Forms.DataGridViewCellEventArgs]::new(1,0)))
+    $click.Invoke($grid,@([Windows.Forms.DataGridViewCellEventArgs]::new(4,1)))
+    $selection = $choice.GetValue($dialog)
+    if ($selection.Item1[0] -ne '-' -or $selection.Item2[0] -ne $name) { throw 'Delete failed' }
+    $type.GetMethod('ResetRows',$flags).Invoke($dialog,@())
+    if ($choice.GetValue($dialog).Item1[0] -ne $name) { throw 'Reset mapping failed' }
+} finally { $dialog.Dispose() }
+Write-Output 'Reload thumbnails, swap, unpair, delete and reset passed'
 $warningTree = [UserControls.ModelTree]::new()
 $warningNodes = [UserControls.CodersLabTreeView]::new()
 try {
@@ -249,10 +336,24 @@ function Test-StepProperties($view) {
             if ($view.OutputMode -eq 'TimeInterval') { $expected += 'OutputTimeInterval' }
             else { $expected += 'OutputIntervals' }
             if (Compare-Object $expected $props) { throw "Unexpected step properties $props" }
-        } elseif ($props -notcontains 'SolverType') { throw 'Missing standard solver option' }
+        } else {
+            if ($props -notcontains 'SolverType' -or $props -notcontains 'OutputFrequency') {
+                throw "Missing standard dynamic settings: $props"
+            }
+            foreach ($key in 'OutputMode','OutputTimeInterval','OutputIntervals','MassScaling','StepFactor','MinimumStep','TimingSource','EstimatedRuntime') {
+                if ($props -contains $key) { throw "OpenRadioss setting visible in a standard dynamic step: $key" }
+            }
+        }
     } finally { $grid.Dispose() }
 }
-Test-StepProperties ([PrePoMax.ViewDynamicStep]::new([CaeModel.DynamicStep]::new('Normal'), $true))
+$standard = [CaeModel.DynamicStep]::new('Normal')
+Test-StepProperties ([PrePoMax.ViewDynamicStep]::new($standard, $true))
+$standard.SolutionProcedure = 'ExplicitExplicit'
+foreach ($mode in 'Increments','TimeInterval','EqualIntervals') {
+    $standard.OutputMode = $mode
+    Test-StepProperties ([PrePoMax.ViewDynamicStep]::new($standard, $true))
+    if ($standard.OutputMode -ne $mode) { throw 'Editing changed the saved output schedule' }
+}
 $step = [CaeModel.DynamicStep]::CreateOpenRadioss('Step-1')
 $view = [PrePoMax.ViewDynamicStep]::new($step, $true)
 Test-StepProperties $view

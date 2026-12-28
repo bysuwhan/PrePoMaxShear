@@ -106,7 +106,8 @@ namespace PrePoMax.Python
         // The import dialog reports the errors the import collected, as the output window shows them. An import that
         // added nothing because of them - a 3D file imported into a 2D model - is refused, so a script is not left with
         // a model the file never reached
-        public void ReloadGeometry(string fileName) => _controller.ReloadGeometryCommand(fileName);
+        public void ReloadGeometry(string fileName, string[] partMap, string[] removeParts)
+            => _controller.ReloadGeometryCommand(fileName, partMap, removeParts);
 
         public void ImportFile(string fileName, bool onlyMaterials)
         {

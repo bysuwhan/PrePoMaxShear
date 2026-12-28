@@ -189,11 +189,14 @@ namespace APIs.Python
             _documentService.ImportFile(fileName, onlyMaterials);
         }
 
-        [PythonAPI("Replace matching geometry from STEP, STP or STL. Remesh and check invalid regions before solving.",
-                   Arguments = "file_name: str", Returns = "None")]
-        public void reload_geometry(object file_name)
+        [PythonAPI("Reload STEP, STP or STL. In import order, map each part to a current name, '+' to add or '-' to skip. " +
+                   "Omit part_map for strict matching. Remesh and review invalid regions.",
+                   Arguments = "file_name: str, part_map: list[str] = None, remove_parts: list[str] = None", Returns = "None")]
+        public void reload_geometry(object file_name, object part_map = null, object remove_parts = null)
         {
-            _documentService.ReloadGeometry(PythonValueConverter.ToText(file_name, "file_name", false));
+            _documentService.ReloadGeometry(PythonValueConverter.ToText(file_name, "file_name", false),
+                part_map == null ? null : PythonStringListConverter.ToStringArray(part_map, "part_map"),
+                remove_parts == null ? null : PythonStringListConverter.ToStringArray(remove_parts, "remove_parts"));
         }
 
         [PythonAPI("Current project format, PMX or PMXSH.", Returns = "str")]

@@ -34,7 +34,7 @@ namespace APIs.Python
         void NewModel(ModelSpaceEnum modelSpace, UnitSystemType unitSystemType);
         void OpenFile(string fileName);
         void ImportFile(string fileName, bool onlyMaterials);
-        void ReloadGeometry(string fileName);
+        void ReloadGeometry(string fileName, string[] partMap, string[] removeParts);
         string ProjectMode { get; }
         string[] PmxBlockers();
         void SetProjectMode(string mode);

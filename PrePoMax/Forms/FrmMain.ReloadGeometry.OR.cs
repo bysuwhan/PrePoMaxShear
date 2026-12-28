@@ -30,7 +30,7 @@ namespace PrePoMax
             if (!SetStateWorking(Globals.ImportingText)) return;
             try
             {
-                await Task.Run(() => _controller.ReloadGeometryCommand(dialog.FileName));
+                if (!await Task.Run(() => _controller.ReloadGeometryCommand(dialog.FileName, review: true))) return;
                 MessageBox.Show(this, UiText.Get("Remesh the replaced parts. Review yellow items in the model tree before solving."),
                                 dialog.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

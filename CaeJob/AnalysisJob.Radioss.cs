@@ -35,7 +35,8 @@ namespace CaeJob
 
         [NonSerialized] private bool _massScalingEnabled;
 
-        public string PrepareRadiossRun(double endTime, double? stepTarget = null, RadiossParallel? plan = null)
+        public string PrepareRadiossRun(double endTime, double? stepTarget = null, RadiossParallel? plan = null,
+                                        string projectFile = null)
         {
             if (_jobStatus == JobStatus.Running) throw new CaeException("OpenRadioss is already running.");
             _runPlan = plan ?? new RadiossParallel(1, NumCPUs);
@@ -45,13 +46,35 @@ namespace CaeJob
             _endTimeRadioss = endTime;
             _massScalingEnabled = (stepTarget ?? Radioss.TargetStep) > 0;
             if (!OnlyCheckModel && !File.Exists(EnginePath)) throw new CaeException("Missing " + EnginePath);
-            // Isolate restart files and animation sequences, including interrupted runs.
-            _radiossDirectory = Path.Combine(WorkDirectory, Name + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fffffff"));
-            Directory.CreateDirectory(_radiossDirectory);
+            _radiossDirectory = PrepareRadiossDirectory(projectFile);
             _processLock = new object();
             _radiossPercent = -1;
             _outputFileName = Path.Combine(_radiossDirectory, "solver.log");
             return Path.Combine(_radiossDirectory, Name);
+        }
+
+        private string PrepareRadiossDirectory(string projectFile)
+        {
+            string project = Path.GetFileNameWithoutExtension(projectFile);
+            if (string.IsNullOrWhiteSpace(project)) project = "Untitled";
+            if (!Regex.IsMatch(Name, @"\A[A-Za-z0-9_][A-Za-z0-9_-]{0,79}\z"))
+                throw new CaeException(UiText.Get("Use a job name with letters A-Z, numbers, underscores or hyphens (max 80)."));
+            var folder = Directory.CreateDirectory(Path.Combine(WorkDirectory, $"{project}-{Name}_output"));
+            if ((folder.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException(folder.FullName);
+
+            // A shorter rerun must not pick up stale frames, history or MPI partitions.
+            var output = new Regex(@"\A(?:solver\.log|" + Regex.Escape(Name) +
+                @"(?:A[0-9]{3,}|T[0-9]{2,}(?:_TITLES|\.csv)?|_[0-9]{4}(?:\.(?:rad|out)|_[0-9]{4,}\.rst)))\z",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            var files = folder.EnumerateFiles().Where(f => output.IsMatch(f.Name)).ToArray();
+            foreach (var file in files)
+            {
+                if ((file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.ReadOnly)) != 0)
+                    throw new IOException(file.FullName);
+                using var check = file.Open(FileMode.Open, FileAccess.Read, FileShare.None);
+            }
+            foreach (var file in files) file.Delete();
+            return folder.FullName;
         }
 
         private void RunRadioss()

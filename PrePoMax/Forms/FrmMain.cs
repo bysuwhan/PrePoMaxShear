@@ -2447,7 +2447,7 @@ namespace PrePoMax
                     // File menu
                     foreach (ToolStripItem item in tsmiFile.DropDownItems) item.Enabled = true;
                     tsmiImportFile.Enabled = _controller.ModelInitialized;
-                    if (_reloadGeometry != null) _reloadGeometry.Enabled = tsmiImportFile.Enabled;
+                    if (_reloadGeometry != null) _reloadGeometry.Enabled = _controller.ModelInitialized;
                     // Tools menu
                     tsmiParameters.Enabled = true;
                     tsmiQuery.Enabled = true;

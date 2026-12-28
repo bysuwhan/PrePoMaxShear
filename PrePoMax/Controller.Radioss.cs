@@ -38,9 +38,9 @@ namespace PrePoMax
         private void ExportToRadioss(AnalysisJob job)
         {
             var step = _model.StepCollection.StepsList.OfType<DynamicStep>().FirstOrDefault(s => s.Active);
-            string prefix = job.PrepareRadiossRun(step?.TimePeriod ?? 0, step?.HasStepTimeControl == true ? step.TargetStep : null,
-                _settings.Solver.RadiossPlan);
-            RadiossFileWriter.Write(prefix, _model, job.Radioss);
+            RadiossFileWriter.WriteRun(job.Name, _model, job.Radioss, () =>
+                job.PrepareRadiossRun(step?.TimePeriod ?? 0, step?.HasStepTimeControl == true ? step.TargetStep : null,
+                                      _settings.Solver.RadiossPlan, OpenedFileName));
         }
 
         private void MigrateRadiossTimeControl()

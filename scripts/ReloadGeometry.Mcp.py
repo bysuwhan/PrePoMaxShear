@@ -65,7 +65,7 @@ for bc in pmx.model.steps['TestStep'].bcs:
                      "    endloop", "  endfacet"])
     lines = cube.splitlines()
     split.write_text("\n".join(lines[:15] + roof + lines[29:]) + "\n")
-    run(f"pmx.reload_geometry({str(split)!r})")
+    run(f"pmx.reload_geometry({str(split)!r}, part_map=[name])")
     saved = Path(session.directory) / "reloaded.pmxsh"
     run("assert pmx.project_mode == 'PMXSH'")
     run(f"pmx.save({str(saved)!r})")
@@ -83,6 +83,53 @@ assert len(regions) == 7 and not regions["Picked"] and sum(not nodes for nodes i
     run(f"pmx.new_model('ThreeD', 'MM_TON_S_C', discard_changes=True)\npmx.import_file({str(bracket)!r})")
     run(f"pmx.reload_geometry({str(bracket)!r})")
     print("STEP reload passed.")
+    run(f"""
+before = [(p.name, p.id) for p in pmx.model.geometry.parts]
+pmx.reload_geometry({str(revision)!r}, part_map=['+'])
+after = [(p.name, p.id) for p in pmx.model.geometry.parts]
+assert len(after) == len(before) + 1 and after[:-1] == before, (before, after)
+pmx.reload_geometry({str(revision)!r}, part_map=['-'], remove_parts=[after[-1][0]])
+assert [(p.name, p.id) for p in pmx.model.geometry.parts] == before
+""")
+    print("Explicit add, keep, skip and delete passed.")
+    shear = ROOT / "ref/MRS15_pmxsh"
+    if (shear / "SHEAR_SIM2.STEP").exists() and (shear / "SHEAR_SIM.STEP").exists():
+        run(f"""
+pmx.new_model('ThreeD', 'MM_TON_S_C', discard_changes=True)
+pmx.import_file({str(shear / "SHEAR_SIM.STEP")!r})
+names = [p.name for p in pmx.model.geometry.parts]
+assert len(names) > 1, names
+pmx.reload_geometry({str(shear / "SHEAR_SIM2.STEP")!r}, part_map=list(reversed(names)))
+assert [p.name for p in pmx.model.geometry.parts] == names
+""")
+        print("SHEAR_SIM STEP manual mapping passed.")
+        saved_shear = shear / "SHEAR_SIM.pmxsh"
+        if saved_shear.exists():
+            copy = Path(session.directory) / "Existing.pmxsh"
+            copy.write_bytes(saved_shear.read_bytes())
+            run(f"""
+source_count = len(list(pmx.model.geometry.parts))
+pmx.open({str(copy)!r}, discard_changes=True)
+names = [p.name for p in pmx.model.geometry.parts]
+def contact_parts():
+    owners = {{elem: p.id for p in pmx.model.parts for elem in p.get_element_ids()}}
+    result = {{}}
+    for pair in pmx.model.contact_pairs:
+        for side in ('master', 'slave'):
+            surface = pmx.model.surfaces[getattr(pair, side + '_region_name')]
+            result[pair.name, side] = {{owners[f // 10] for f in surface.get_face_ids()}}
+    return result
+
+before = contact_parts()
+assert before and all(before.values()), before
+pmx.reload_geometry({str(shear / "SHEAR_SIM2.STEP")!r}, part_map=['-'] * (source_count - 1) + [names[0]])
+assert [p.name for p in pmx.model.geometry.parts] == names
+failed = {{k: v for k, v in pmx.model.mesh.generate(names).items() if v}}
+assert not failed, failed
+after = contact_parts()
+assert after == before, (before, after)
+""")
+            print("SHEAR_SIM master and slave part IDs preserved through reload and remeshing.")
 
 
 if __name__ == "__main__":
